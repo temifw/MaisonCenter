@@ -31,7 +31,8 @@ MaisonCenter/
 │  ├─ index.js                     app entry; serves /api on port 3000
 │  ├─ lib/
 │  │  ├─ supabase.js               admin / anon / per-user clients
-│  │  └─ email.js                  invokes the confirmation-email function
+│  │  ├─ email.js                  confirmation email over SMTP (Brevo)
+│  │  └─ validate.js               input checks (+ validate.test.js)
 │  ├─ middleware/
 │  │  └─ auth.js                   attachAuth, requireAuth, requireStaff
 │  └─ routes/
@@ -41,13 +42,14 @@ MaisonCenter/
 │     ├─ bookings.js               /bookings (+ /calendar, /:id/cancel)
 │     ├─ guests.js                 /guests (directory)
 │     └─ reports.js                /reports/dashboard
+├─ api/index.js                    Vercel function entry (wraps server/)
 ├─ supabase/
-│  ├─ migrations/                  001→006 SQL (schema, concurrency, RPCs, RLS)
-│  └─ functions/send-booking-email Edge Function (Resend)
-├─ admin/                          existing React + TS admin app
-├─ client/                         existing React + TS customer app
-├─ package.json                    backend deps + scripts (start, dev)
-└─ .env.example                    copy to .env and fill in
+│  └─ migrations/                  001→007 SQL (schema, concurrency, RPCs, RLS, booking codes)
+├─ admin/                          React + TS admin app, served at /admin
+├─ client/                         React + TS customer app, served at /
+├─ scripts/                        build.js (one dist/), smoke.js (deployment check)
+├─ vercel.json                     one-project deploy: install, build, routing
+└─ package.json                    backend deps + scripts (dev, build, test)
 ```
 
 ---
@@ -134,7 +136,7 @@ transactions serialize cleanly and the API returns a friendly
 2. Copy the env template and fill it in:
 
    ```bash
-   cp .env.example .env
+   cp server/.env.example server/.env
    ```
 
    ```text
@@ -142,15 +144,14 @@ transactions serialize cleanly and the API returns a friendly
    SUPABASE_URL=https://<ref>.supabase.co
    SUPABASE_ANON_KEY=<anon key>
    SUPABASE_SERVICE_ROLE_KEY=<service role key>   # backend only, never in a browser
-   CORS_ORIGINS=http://localhost:5173,http://localhost:5174
    ```
 
 3. Start it:
 
    ```bash
-   npm run dev      # nodemon, auto-restart
+   npm run dev:api  # API only, nodemon auto-restart
    # or
-   npm start
+   npm run dev      # API + customer site + admin together
    ```
 
    You should see `API running on http://localhost:3000`. Quick check:
@@ -169,26 +170,20 @@ transactions serialize cleanly and the API returns a friendly
    Now your login passes the API's `requireStaff` guard and can use all the
    admin endpoints.
 
-## Step 6 — Deploy the confirmation-email function
+## Step 6 — Confirmation emails (optional)
 
-1. Create a free **Resend** account, verify a sending domain (or use their
-   `onboarding@resend.dev` for testing), and grab an API key.
-2. Set secrets and deploy:
+The API sends the confirmation itself over SMTP (Brevo) — there's no
+Supabase function to deploy. Add the `SMTP_*` and `FROM_*` variables to
+`server/.env` and follow [EMAIL_SETUP.md](EMAIL_SETUP.md). Without them,
+bookings still succeed and the email step is skipped.
 
-   ```bash
-   supabase secrets set RESEND_API_KEY=re_xxx FROM_EMAIL="Maison Center <bookings@yourdomain.com>"
-   supabase functions deploy send-booking-email
-   ```
+## Step 7 — The front ends
 
-   The API invokes this function after a booking is created; if it fails the
-   booking still succeeds (email is best-effort).
-
-## Step 7 — Point the frontends at the API
-
-Both apps already read `VITE_API_URL` (see `admin/.env` and `client/.env`)
-and send the token via `src/services/http.ts`. They're set to
-`http://localhost:3000/api`, which matches the server — no change needed.
-Run each app with `npm install && npm run dev` inside `admin/` and `client/`.
+Both apps call the API at the relative path `/api` and send the token
+via `src/services/http.ts`. Locally, each Vite dev server proxies `/api`
+to `http://localhost:3000`; on Vercel all three share one origin. There's
+nothing to configure — `npm run dev` at the repo root starts everything
+(customer site on :5173, admin on :5174/admin/).
 
 ---
 

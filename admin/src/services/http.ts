@@ -21,13 +21,25 @@ apiClient.interceptors.request.use((config) => {
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
-      // Handle unauthorized - redirect to login
+    // An expired/invalid session anywhere sends staff back to sign-in.
+    // Not for the login call itself: a wrong password is also a 401, and
+    // reloading the page would hide the error message.
+    const isLoginCall = error.config?.url?.includes('/auth/login');
+    if (error.response?.status === 401 && !isLoginCall) {
       localStorage.removeItem('authToken');
-      window.location.href = '/login';
+      window.location.href = '/admin/sign-in';
     }
     return Promise.reject(error);
   }
 );
 
 export default apiClient;
+
+// Pull the API's { error } message out of a failed request, if there is one.
+export function apiErrorMessage(err: unknown, fallback: string): string {
+  if (axios.isAxiosError(err)) {
+    const msg = (err.response?.data as { error?: unknown } | undefined)?.error;
+    if (typeof msg === 'string' && msg) return msg;
+  }
+  return fallback;
+}

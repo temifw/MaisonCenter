@@ -14,15 +14,19 @@ const RoomManagement: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<'all' | Room['status']>('all');
 
-  const loadRooms = () => {
-    setLoading(true);
+  const fetchRooms = () =>
     hotelService
       .getRooms()
       .then((res) => setRooms(res.data.filter((r) => r.is_active !== false)))
       .catch(() => setRooms([]))
       .finally(() => setLoading(false));
+
+  // Reload after a change (shows the spinner again).
+  const loadRooms = () => {
+    setLoading(true);
+    fetchRooms();
   };
-  useEffect(loadRooms, []);
+  useEffect(() => { fetchRooms(); }, []);
 
   const counts = useMemo(() => {
     const c = { available: 0, occupied: 0, cleaning: 0, maintenance: 0 };
@@ -52,25 +56,25 @@ const RoomManagement: React.FC = () => {
               <span className="material-symbols-outlined text-white" style={{ fontVariationSettings: "'FILL' 1" }}>bed</span>
             </div>
             <div>
-              <h1 className="font-extrabold tracking-tight text-[#102A43] dark:text-white text-lg">LuxStay Management</h1>
+              <h1 className="font-extrabold tracking-tight text-[#102A43] dark:text-white text-lg">Maison Center</h1>
               <p className="text-xs text-slate-500">Corporate Admin</p>
             </div>
           </div>
         </div>
         <nav className="flex-1 mt-6">
-          <a className="text-slate-600 dark:text-slate-400 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all scale-98 active:scale-95 duration-200" href="/dashboard">
+          <a className="text-slate-600 dark:text-slate-400 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all scale-98 active:scale-95 duration-200" href="/admin/dashboard">
             <span className="material-symbols-outlined">dashboard</span>
             Dashboard
           </a>
-          <a className="bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 border-r-4 border-blue-700 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all scale-98 active:scale-95 duration-200" href="/rooms">
+          <a className="bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 border-r-4 border-blue-700 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all scale-98 active:scale-95 duration-200" href="/admin/rooms">
             <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>bed</span>
             Room Management
           </a>
-          <a className="text-slate-600 dark:text-slate-400 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all scale-98 active:scale-95 duration-200" href="/calendar">
+          <a className="text-slate-600 dark:text-slate-400 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all scale-98 active:scale-95 duration-200" href="/admin/calendar">
             <span className="material-symbols-outlined">calendar_month</span>
             Booking Calendar
           </a>
-          <a className="text-slate-600 dark:text-slate-400 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all scale-98 active:scale-95 duration-200" href="/guests">
+          <a className="text-slate-600 dark:text-slate-400 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all scale-98 active:scale-95 duration-200" href="/admin/guests">
             <span className="material-symbols-outlined">group</span>
             Guest Directory
           </a>
@@ -80,7 +84,7 @@ const RoomManagement: React.FC = () => {
             <span className="material-symbols-outlined">contact_support</span>
             Support
           </a>
-          <a className="text-slate-600 dark:text-slate-400 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all scale-98 active:scale-95 duration-200" href="/sign-in">
+          <a className="text-slate-600 dark:text-slate-400 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all scale-98 active:scale-95 duration-200" href="/admin/sign-in">
             <span className="material-symbols-outlined">logout</span>
             Sign Out
           </a>
@@ -125,7 +129,7 @@ const RoomManagement: React.FC = () => {
               <h2 className="font-h2 text-h2 text-on-surface tracking-tight mb-1">Room Management</h2>
               <p className="font-body-md text-body-md text-secondary">Manage room status, floor assignments, and guest allocation across 4 floors.</p>
             </div>
-            <a className="bg-primary-container text-white px-lg py-sm rounded-lg font-label-bold flex items-center gap-2 hover:opacity-90 transition-opacity shadow-sm" href="/new-room">
+            <a className="bg-primary-container text-white px-lg py-sm rounded-lg font-label-bold flex items-center gap-2 hover:opacity-90 transition-opacity shadow-sm" href="/admin/new-room">
               <span className="material-symbols-outlined text-[20px]">add</span>
               Add Room
             </a>
@@ -225,7 +229,7 @@ const RoomManagement: React.FC = () => {
             })}
 
             {/* Add Room Placeholder */}
-            <a className="border-2 border-dashed border-slate-200 rounded-xl flex flex-col items-center justify-center p-lg group cursor-pointer hover:border-blue-700 hover:bg-blue-50/30 transition-all min-h-[320px]" href="/new-room">
+            <a className="border-2 border-dashed border-slate-200 rounded-xl flex flex-col items-center justify-center p-lg group cursor-pointer hover:border-blue-700 hover:bg-blue-50/30 transition-all min-h-[320px]" href="/admin/new-room">
               <div className="w-12 h-12 rounded-full bg-slate-100 text-slate-400 group-hover:bg-blue-700 group-hover:text-white flex items-center justify-center transition-colors mb-md">
                 <span className="material-symbols-outlined text-[32px]">add</span>
               </div>

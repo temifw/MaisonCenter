@@ -1,11 +1,18 @@
 # Maison Center
 
 Hotel booking platform: a public customer site, a staff admin dashboard,
-and an Express API backed by Supabase (Postgres + Auth + RLS).
+and an Express API backed by Supabase (Postgres + Auth + RLS) — all
+deployed together as **one Vercel project on one address**.
 
 Guests book without an account. Each reservation gets a short booking
 code (`MC-7K4PQ9RD`) which, paired with the email address on the
 booking, is the only thing needed to retrieve it later.
+
+| URL path | What it is |
+| --- | --- |
+| `/` | Customer site (`client/`) |
+| `/admin` | Staff dashboard (`admin/`) |
+| `/api` | Express API (`server/`, run by `api/index.js`) |
 
 ---
 
@@ -13,29 +20,33 @@ booking, is the only thing needed to retrieve it later.
 
 ```
 MaisonCenter/
-├── api/                 Vercel serverless entry point (wraps server/)
+├── api/index.js         Vercel function entry — hands requests to server/
 ├── server/              Express API
 │   ├── index.js           app setup, CORS, error handling
 │   ├── routes/            /auth /rooms /bookings /guests /reports
 │   ├── middleware/        auth.js — attaches req.db and req.user
-│   ├── lib/               supabase.js, email.js, emailTemplate.js
+│   ├── lib/               supabase, email, emailTemplate, validate (+ tests)
 │   └── scripts/           test-email.js
 ├── client/              Customer site (React 19 + Vite 8 + TypeScript)
-├── admin/               Staff dashboard (React 19 + Vite 8 + TypeScript)
+├── admin/               Staff dashboard (same stack, built with base /admin/)
+├── scripts/
+│   ├── build.js           builds both front ends into one dist/
+│   └── smoke.js           read-only check of a running site
 ├── supabase/migrations/ Numbered SQL — the schema source of truth
+├── vercel.json          the whole deployment: install, build, routing
 └── docs/                Deeper guides (see below)
 ```
-
-Three deployables, three Vercel projects: `server/` via `api/`,
-`client/`, and `admin/`. See [DEPLOY.md](DEPLOY.md).
 
 ---
 
 ## How it fits together
 
-Both front ends are static SPAs that talk to one Express API over
-`VITE_API_URL`. The API never holds business logic that must be atomic —
-that lives in Postgres functions:
+Both front ends call the API at the relative path `/api`. In production
+Vercel serves all three from one origin; locally the Vite dev servers
+proxy `/api` to Express on port 3000. So there's no API address to
+configure and no cross-site (CORS) setup.
+
+Business logic that must be atomic lives in Postgres, not the API:
 
 | Concern | Where it lives | Why |
 | --- | --- | --- |
@@ -46,29 +57,30 @@ that lives in Postgres functions:
 `server/middleware/auth.js` gives every request a `req.db` Supabase
 client scoped to the caller — the user's token if present, anon
 otherwise — so RLS does the authorisation rather than route code.
-`requireAuth` / `requireStaff` guard the protected routes.
+`requireAuth` / `requireStaff` guard the protected routes. Input checks
+with friendly messages live in `server/lib/validate.js`.
 
 ### Pages
 
-Both SPAs use a tiny hand-rolled router in `App.tsx` (a `switch` on
-`window.location.pathname`, no React Router). Vercel rewrites every path
-to `index.html` so deep links work.
+Both SPAs use a tiny hand-rolled router in `App.tsx` (an `if` chain on
+`window.location.pathname`, no React Router). `vercel.json` rewrites
+unknown paths to the right `index.html` so deep links work.
 
 | App | Paths |
 | --- | --- |
 | client | `/` home, `/rooms`, `/details`, `/book`, `/my-booking`, `/about` |
-| admin | `/` or `/sign-in`, then (behind `RequireAuth`) `/dashboard`, `/rooms`, `/room-detail`, `/new-room`, `/calendar`, `/new-booking`, `/booking-confirmation`, `/guests` |
+| admin | `/admin` or `/admin/sign-in`, then (behind `RequireAuth`) `/admin/dashboard`, `/admin/rooms`, `/admin/room-detail`, `/admin/new-room`, `/admin/calendar`, `/admin/new-booking`, `/admin/booking-confirmation`, `/admin/guests` |
 
 ### API
 
-All under `/api` (plus `GET /health`).
+All under `/api`. `GET /api/health` returns `{"ok":true}`.
 
 | Route | Access |
 | --- | --- |
 | `POST /auth/login`, `POST /auth/register`, `POST /auth/logout`, `GET /auth/me` | login/register public; others need a token. Used by the admin sign-in only. |
 | `GET /rooms`, `GET /rooms/types`, `GET /rooms/availability` | public |
 | `POST /rooms`, `PUT /rooms/:id`, `DELETE /rooms/:id` | staff |
-| `POST /bookings` | public for online bookings (name, valid email, future dates, guests ≤ room capacity — see `server/lib/validate.js`); `source: "walk_in"` / `roomId` are staff-only, and staff may omit email or back-date. Sends the confirmation email and returns `email_sent`. |
+| `POST /bookings` | public for online bookings (name, valid email, future dates, guests ≤ room capacity); `source: "walk_in"` / `roomId` are staff-only, and staff may omit email or back-date. Sends the confirmation email and returns `email_sent`. |
 | `POST /bookings/lookup` | public — code + email |
 | `GET /bookings`, `POST /bookings/:id/cancel` | signed in (RLS / RPC decide what you can see or cancel) |
 | `GET /bookings/calendar` | staff |
@@ -82,28 +94,32 @@ All under `/api` (plus `GET /health`).
 Requires **Node 22.12+** (see `.nvmrc`).
 
 ```bash
-# 1. Install everything
-npm run install:all
-
-# 2. Configure the API
-cp server/.env.example server/.env     # fill in Supabase keys
-
-# 3. Configure the front ends
-cp client/.env.example client/.env
-cp admin/.env.example admin/.env
-
-# 4. Run (three terminals)
-npm run dev            # API      -> http://localhost:3000
-npm run client:dev     # customer -> http://localhost:5173
-npm run admin:dev      # admin    -> http://localhost:5174
+npm run install:all                    # installs root, client and admin
+cp server/.env.example server/.env     # then fill in the Supabase keys
+npm run dev                            # API + site + admin together
 ```
 
-Neither Vite config pins a port: both default to 5173, and whichever
-starts second takes 5174. Start the client first so the ports match the
-default `CORS_ORIGINS` in `server/.env.example`.
+| Open | What |
+| --- | --- |
+| <http://localhost:5173> | customer site |
+| <http://localhost:5174/admin/> | admin dashboard |
+| <http://localhost:3000/api/health> | API, should return `{"ok":true}` |
 
-Check the API is up: <http://localhost:3000/health> should return
-`{"ok":true}`.
+`server/.env` is the only config file. If you still have `client/.env`
+or `admin/.env` from the old setup, delete them — a `VITE_API_URL` in
+them overrides the `/api` default and gets baked into builds.
+
+### Commands
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | API, customer site and admin with hot reload (`dev:api`, `dev:client`, `dev:admin` run one each) |
+| `npm run build` | builds both front ends into `dist/` exactly as Vercel does |
+| `npm test` | unit tests (no network needed) |
+| `npm run lint` | ESLint for both front ends |
+| `npm run smoke` | read-only checks against the local API |
+| `npm run smoke -- https://your-site.vercel.app` | same checks plus pages, deep links and `/admin` on a deployment |
+| `npm run email:verify` / `email:test` / `email:preview` | see Email below |
 
 ### Database
 
@@ -116,24 +132,19 @@ optional demo data; `007_booking_code.sql` adds booking codes and the
 To use the admin dashboard you need a staff user — see "Make yourself a
 staff user" in [docs/BACKEND_GUIDE.md](docs/BACKEND_GUIDE.md).
 
-### Deployment status
-
-Each app is set up as its own Vercel project (API at the repo root via
-`api/index.js` + `vercel.json`, front ends with Root Directory `client`
-and `admin`). `.vercelignore` keeps the front ends out of the API upload.
-
 ---
 
 ## Email
 
-Booking confirmations send over SMTP via Nodemailer. **This is optional**
-— with no `SMTP_*` variables set, the email module logs one warning and
-no-ops, and bookings work normally.
+Booking confirmations send over SMTP (Brevo) via Nodemailer. **This is
+optional** — with no `SMTP_*` variables set, the email module logs one
+warning and no-ops, bookings work normally, and the confirmation page
+tells the guest to save their code instead of promising an email.
 
 ```bash
-npm run email:verify              # test credentials, send nothing
-npm run email:preview             # render the email to email-preview.html
-node server/scripts/test-email.js you@example.com   # send a real test
+npm run email:verify                              # test credentials, send nothing
+npm run email:preview                             # render the email to email-preview.html
+node server/scripts/test-email.js you@example.com # send a real test
 ```
 
 Setup walkthrough: [docs/EMAIL_SETUP.md](docs/EMAIL_SETUP.md).
@@ -144,9 +155,9 @@ Setup walkthrough: [docs/EMAIL_SETUP.md](docs/EMAIL_SETUP.md).
 
 | Document | What's in it |
 | --- | --- |
-| [DEPLOY.md](DEPLOY.md) | Deploying all three projects to Vercel |
-| [docs/EMAIL_SETUP.md](docs/EMAIL_SETUP.md) | SMTP provider setup and troubleshooting |
-| [docs/BACKEND_GUIDE.md](docs/BACKEND_GUIDE.md) | Schema and API design walkthrough (its Step 6, the Resend edge function, is out of date — email now goes over SMTP from the API) |
+| [DEPLOY.md](DEPLOY.md) | Deploying to Vercel (one project) and switching to a custom domain |
+| [docs/EMAIL_SETUP.md](docs/EMAIL_SETUP.md) | Brevo SMTP setup and troubleshooting |
+| [docs/BACKEND_GUIDE.md](docs/BACKEND_GUIDE.md) | Schema and API design walkthrough |
 | [docs/MYBOOKING_CHANGES.md](docs/MYBOOKING_CHANGES.md) | Historical: the move from customer logins to booking codes |
 
 ---
@@ -157,14 +168,13 @@ Setup walkthrough: [docs/EMAIL_SETUP.md](docs/EMAIL_SETUP.md).
   `cdn.tailwindcss.com` (config inline in the HTML), which prints a
   production warning in the console. Move to a real Tailwind build
   before launch.
-- The admin dashboard has no access restriction beyond Supabase auth.
-  If it's publicly deployed, consider Vercel Password Protection.
+- The admin dashboard is reachable by anyone at `/admin` (sign-in still
+  required). Consider Vercel Password Protection or Supabase MFA.
 - Cancellation isn't wired up end to end: the API has
   `POST /api/bookings/:id/cancel` and `admin/src/services/hotelService.ts`
   has `cancelBooking`, but no admin page calls it, guests (who have no
   account) can't reach it, and it sends no email.
 - `POST /api/auth/register` is left over from customer accounts; nothing
   in the front ends uses it now.
-- `client/README.md` and `admin/README.md` are still the stock Vite
-  template text.
-- No automated tests.
+- Unit tests cover input validation only; `npm run smoke` covers the
+  running system read-only. There are no UI tests.

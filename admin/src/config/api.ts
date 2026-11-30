@@ -1,16 +1,4 @@
-export const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
-
-export const API_ENDPOINTS = {
-  // Auth
-  LOGIN: '/auth/login',
-  LOGOUT: '/auth/logout',
-  REGISTER: '/auth/register',
-  
-  // Hotel/Rooms
-  ROOMS: '/rooms',
-  BOOKINGS: '/bookings',
-  
-  // Admin-specific
-  USERS: '/users',
-  REPORTS: '/reports',
-};
+// The API is served from the same site under /api — by Vercel in
+// production and by the Vite dev proxy locally (vite.config.ts). Set
+// VITE_API_URL only to point at an API on a different host.
+export const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';

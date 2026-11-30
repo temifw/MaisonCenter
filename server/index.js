@@ -26,44 +26,35 @@ const app = express();
 app.set("trust proxy", 1);
 
 // ----- CORS ----------------------------------------------------------
-// CORS_ORIGINS is a comma-separated allow-list of front-end origins.
-// Empty (local dev) = allow everything.
-//
-// Vercel gives every preview deploy a NEW random subdomain
-// (maisoncenter-client-abc123-you.vercel.app), so an exact-match list
-// would break previews. Setting ALLOW_VERCEL_PREVIEWS=true additionally
-// trusts any *.vercel.app origin — convenient while demoing, but turn it
-// off once you're on a real domain.
+// The customer site, the admin dashboard and this API are served from
+// ONE origin (see vercel.json), so browsers never need CORS for them.
+// Same-origin requests are always allowed. CORS_ORIGINS is only for a
+// front end hosted somewhere else (comma-separated, no trailing slash).
+// Locally (not on Vercel) with CORS_ORIGINS unset, everything is allowed.
 const allowedOrigins = (process.env.CORS_ORIGINS || "")
   .split(",")
   .map((s) => s.trim().replace(/\/+$/, ""))
   .filter(Boolean);
 
-const allowVercelPreviews = process.env.ALLOW_VERCEL_PREVIEWS === "true";
+const allowAllInDev = !process.env.VERCEL && !allowedOrigins.length;
 
-function isOriginAllowed(origin) {
-  // Same-origin, curl, and server-to-server requests send no Origin header.
+function isOriginAllowed(origin, host) {
+  // Same-origin GETs, curl, and server-to-server requests send no Origin.
   if (!origin) return true;
-  if (!allowedOrigins.length) return true; // dev: allow all
-  if (allowedOrigins.includes(origin.replace(/\/+$/, ""))) return true;
-  if (allowVercelPreviews && /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(origin)) return true;
-  return false;
+  if (allowAllInDev) return true;
+  const o = origin.replace(/\/+$/, "");
+  if (host && (o === `https://${host}` || o === `http://${host}`)) return true;
+  return allowedOrigins.includes(o);
 }
 
 app.use(
-  cors({
-    origin(origin, cb) {
-      if (isOriginAllowed(origin)) return cb(null, true);
-      // Deliberately NOT an error. Throwing here produces a 500 with a
-      // stack trace for what is a routine, expected event. Returning
-      // false just omits Access-Control-Allow-Origin, which is what
-      // actually blocks the browser — CORS is enforced client-side, so
-      // this is the correct signal. Real authorisation is Supabase JWT
-      // plus row-level security, not this list.
-      console.warn(`[cors] Blocked origin: ${origin}`);
-      cb(null, false);
-    },
-    credentials: true,
+  cors((req, cb) => {
+    const origin = req.headers.origin;
+    const ok = isOriginAllowed(origin, req.headers.host);
+    // Not an error: omitting Access-Control-Allow-Origin is what blocks
+    // the browser. Real authorisation is Supabase JWT + row-level security.
+    if (!ok) console.warn(`[cors] Blocked origin: ${origin}`);
+    cb(null, { origin: ok, credentials: true });
   })
 );
 
@@ -72,7 +63,10 @@ app.use(express.json());
 // Every request gets req.db (+ req.user when a valid token is present).
 app.use(attachAuth);
 
-app.get("/health", (_req, res) => res.json({ ok: true }));
+// Health check, reachable at /health locally and /api/health everywhere.
+const health = (_req, res) => res.json({ ok: true });
+app.get("/health", health);
+app.get("/api/health", health);
 app.use("/api", routes);
 
 // 404 for unknown API routes.

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import Layout from '../components/Layout';
 import { hotelService, type RoomType, type Booking } from '../services/hotelService';
+import { apiErrorMessage } from '../services/http';
 
 const Book = () => {
   const [roomTypes, setRoomTypes] = useState<RoomType[]>([]);
@@ -13,7 +14,9 @@ const Book = () => {
   const [guests, setGuests] = useState(2);
   const [requests, setRequests] = useState('');
 
-  const [availability, setAvailability] = useState<null | boolean>(null);
+  // Result of the last availability check, tagged with the inputs it was
+  // for, so changing room or dates hides a stale answer automatically.
+  const [availabilityResult, setAvailabilityResult] = useState<{ key: string; ok: boolean } | null>(null);
   const [checking, setChecking] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -52,7 +55,8 @@ const Book = () => {
   // Keep the guest count within the selected room's capacity.
   const guestsCount = Math.min(guests, capacity);
 
-  useEffect(() => { setAvailability(null); }, [roomTypeId, checkIn, checkOut]);
+  const searchKey = `${roomTypeId}|${checkIn}|${checkOut}`;
+  const availability = availabilityResult?.key === searchKey ? availabilityResult.ok : null;
 
   const checkAvailability = async () => {
     if (!roomTypeId || nights <= 0) {
@@ -63,7 +67,7 @@ const Book = () => {
     setChecking(true);
     try {
       const res = await hotelService.getAvailability(roomTypeId, checkIn, checkOut);
-      setAvailability(res.data.length > 0);
+      setAvailabilityResult({ key: searchKey, ok: res.data.length > 0 });
     } catch {
       setError('Could not check availability.');
     } finally {
@@ -91,8 +95,8 @@ const Book = () => {
       });
       setConfirmed(res.data);
       window.scrollTo({ top: 0, behavior: 'smooth' });
-    } catch (err: any) {
-      setError(err?.response?.data?.error || 'Booking failed. The room may have just been taken.');
+    } catch (err) {
+      setError(apiErrorMessage(err, 'Booking failed. The room may have just been taken.'));
     } finally {
       setSubmitting(false);
     }

@@ -1,7 +1,7 @@
 {
   "name": "maisoncenter",
   "version": "1.0.0",
-  "description": "Maison Center hotel platform — Express + Supabase API serving a customer booking site and a staff admin dashboard.",
+  "description": "Maison Center hotel booking platform — customer site, staff dashboard (/admin) and Express + Supabase API, deployed as one Vercel project.",
   "homepage": "https://github.com/404Temi/MaisonCenter#readme",
   "bugs": {
     "url": "https://github.com/404Temi/MaisonCenter/issues"
@@ -18,17 +18,19 @@
     "node": ">=22.12.0"
   },
   "scripts": {
+    "dev": "concurrently -k -n api,site,admin -c blue,green,magenta \"npm:dev:api\" \"npm:dev:client\" \"npm:dev:admin\"",
+    "dev:api": "nodemon server/index.js",
+    "dev:client": "npm --prefix client run dev",
+    "dev:admin": "npm --prefix admin run dev",
+    "build": "node scripts/build.js",
     "start": "node server/index.js",
-    "dev": "nodemon server/index.js",
+    "install:all": "npm install && npm --prefix client install && npm --prefix admin install",
+    "lint": "npm --prefix client run lint && npm --prefix admin run lint",
+    "test": "node --test \"server/**/*.test.js\"",
+    "smoke": "node scripts/smoke.js",
     "email:verify": "node server/scripts/test-email.js --verify",
     "email:test": "node server/scripts/test-email.js",
-    "email:preview": "node server/scripts/test-email.js --verify --preview",
-    "client:dev": "npm --prefix client run dev",
-    "client:build": "npm --prefix client run build",
-    "admin:dev": "npm --prefix admin run dev",
-    "admin:build": "npm --prefix admin run build",
-    "install:all": "npm install && npm --prefix client install && npm --prefix admin install",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "email:preview": "node server/scripts/test-email.js --verify --preview"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.108.2",
@@ -38,6 +40,7 @@
     "nodemailer": "^9.0.5"
   },
   "devDependencies": {
+    "concurrently": "^9.2.5",
     "nodemon": "^3.1.14"
   }
 }

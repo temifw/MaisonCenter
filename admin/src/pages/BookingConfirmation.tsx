@@ -100,25 +100,25 @@ const BookingConfirmation = () => {
               <span className="material-symbols-outlined">apartment</span>
             </div>
             <div>
-              <h2 className="font-extrabold tracking-tight text-[#102A43] text-lg">LuxStay Management</h2>
+              <h2 className="font-extrabold tracking-tight text-[#102A43] text-lg">Maison Center</h2>
               <p className="text-[10px] text-slate-500 uppercase tracking-widest font-bold">Corporate Admin</p>
             </div>
           </div>
         </div>
         <div className="mt-6 flex flex-col gap-1 px-2">
-          <a className="text-slate-600 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 transition-all rounded-lg" href="/dashboard">
+          <a className="text-slate-600 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 transition-all rounded-lg" href="/admin/dashboard">
             <span className="material-symbols-outlined">dashboard</span>
             <span className="font-manrope text-sm font-medium">Dashboard</span>
           </a>
-          <a className="text-slate-600 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 transition-all rounded-lg" href="/rooms">
+          <a className="text-slate-600 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 transition-all rounded-lg" href="/admin/rooms">
             <span className="material-symbols-outlined">bed</span>
             <span className="font-manrope text-sm font-medium">Room Management</span>
           </a>
-          <a className="bg-blue-50 text-blue-700 border-r-4 border-blue-700 px-4 py-3 flex items-center gap-3 font-manrope text-sm font-medium" href="/calendar">
+          <a className="bg-blue-50 text-blue-700 border-r-4 border-blue-700 px-4 py-3 flex items-center gap-3 font-manrope text-sm font-medium" href="/admin/calendar">
             <span className="material-symbols-outlined">calendar_month</span>
             <span className="font-manrope text-sm font-medium">Booking Calendar</span>
           </a>
-          <a className="text-slate-600 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 transition-all rounded-lg" href="/guests">
+          <a className="text-slate-600 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 transition-all rounded-lg" href="/admin/guests">
             <span className="material-symbols-outlined">group</span>
             <span className="font-manrope text-sm font-medium">Guest Directory</span>
           </a>
@@ -128,7 +128,7 @@ const BookingConfirmation = () => {
             <span className="material-symbols-outlined">contact_support</span>
             <span className="font-manrope text-sm font-medium">Support</span>
           </a>
-          <a className="text-slate-600 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 transition-all rounded-lg" href="/sign-in">
+          <a className="text-slate-600 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 transition-all rounded-lg" href="/admin/sign-in">
             <span className="material-symbols-outlined">logout</span>
             <span className="font-manrope text-sm font-medium">Sign Out</span>
           </a>
@@ -239,7 +239,7 @@ const BookingConfirmation = () => {
               <div className="bg-white rounded-xl p-lg shadow-[0px_4px_20px_rgba(16,42,67,0.06)] border border-slate-100">
                 <h4 className="font-label-bold text-secondary uppercase tracking-widest mb-md">Next Steps</h4>
                 <div className="flex flex-col gap-sm">
-                  <a className="w-full bg-primary-container text-white py-3 rounded-lg font-semibold hover:opacity-90 transition-opacity flex items-center justify-center gap-2" href="/dashboard">
+                  <a className="w-full bg-primary-container text-white py-3 rounded-lg font-semibold hover:opacity-90 transition-opacity flex items-center justify-center gap-2" href="/admin/dashboard">
                     <span className="material-symbols-outlined">dashboard</span>
                     Go to Dashboard
                   </a>

@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/useAuth';
 
 // Wrap any staff-only page. While the session hydrates we show a spinner;
 // if there's no authenticated staff user we bounce to /sign-in.
@@ -8,7 +8,7 @@ export const RequireAuth = ({ children }: { children: React.ReactNode }) => {
 
   useEffect(() => {
     if (!loading && (!user || !isStaff)) {
-      window.location.href = '/sign-in';
+      window.location.href = '/admin/sign-in';
     }
   }, [loading, user, isStaff]);
 

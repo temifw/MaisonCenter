@@ -8,25 +8,25 @@ const RoomDetail = () => {
               <span className="material-symbols-outlined text-white" style={{ fontVariationSettings: "'FILL' 1" }}>bed</span>
             </div>
             <div>
-              <h1 className="font-extrabold tracking-tight text-[#102A43] dark:text-white text-lg">LuxStay Management</h1>
+              <h1 className="font-extrabold tracking-tight text-[#102A43] dark:text-white text-lg">Maison Center</h1>
               <p className="text-xs text-slate-500">Corporate Admin</p>
             </div>
           </div>
         </div>
         <nav className="flex-1 mt-6">
-          <a className="text-slate-600 dark:text-slate-400 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all scale-98 active:scale-95 duration-200" href="/dashboard">
+          <a className="text-slate-600 dark:text-slate-400 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all scale-98 active:scale-95 duration-200" href="/admin/dashboard">
             <span className="material-symbols-outlined">dashboard</span>
             Dashboard
           </a>
-          <a className="bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 border-r-4 border-blue-700 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all scale-98 active:scale-95 duration-200" href="/rooms">
+          <a className="bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 border-r-4 border-blue-700 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all scale-98 active:scale-95 duration-200" href="/admin/rooms">
             <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>bed</span>
             Room Management
           </a>
-          <a className="text-slate-600 dark:text-slate-400 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all scale-98 active:scale-95 duration-200" href="/calendar">
+          <a className="text-slate-600 dark:text-slate-400 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all scale-98 active:scale-95 duration-200" href="/admin/calendar">
             <span className="material-symbols-outlined">calendar_month</span>
             Booking Calendar
           </a>
-          <a className="text-slate-600 dark:text-slate-400 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all scale-98 active:scale-95 duration-200" href="/guests">
+          <a className="text-slate-600 dark:text-slate-400 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all scale-98 active:scale-95 duration-200" href="/admin/guests">
             <span className="material-symbols-outlined">group</span>
             Guest Directory
           </a>
@@ -36,7 +36,7 @@ const RoomDetail = () => {
             <span className="material-symbols-outlined">contact_support</span>
             Support
           </a>
-          <a className="text-slate-600 dark:text-slate-400 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all scale-98 active:scale-95 duration-200" href="/sign-in">
+          <a className="text-slate-600 dark:text-slate-400 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all scale-98 active:scale-95 duration-200" href="/admin/sign-in">
             <span className="material-symbols-outlined">logout</span>
             Sign Out
           </a>
@@ -45,7 +45,7 @@ const RoomDetail = () => {
 
       <header className="sticky top-0 z-40 flex items-center justify-between px-6 py-2 w-full ml-64 bg-white dark:bg-slate-950 text-[#102A43] dark:text-slate-100 font-manrope antialiased docked border-b border-slate-200 dark:border-slate-800 shadow-sm" style={{ width: 'calc(100% - 16rem)' }}>
         <div className="flex items-center gap-8 flex-1">
-          <a className="flex items-center gap-2 text-secondary hover:text-primary font-bold text-body-sm" href="/rooms">
+          <a className="flex items-center gap-2 text-secondary hover:text-primary font-bold text-body-sm" href="/admin/rooms">
             <span className="material-symbols-outlined text-[20px]">arrow_back</span>
             Back to Rooms
           </a>

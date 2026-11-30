@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { hotelService, type RoomType } from '../services/hotelService'
+import { apiErrorMessage } from '../services/http'
 
 const amenities = [
   'King Bed',
@@ -39,9 +40,9 @@ const NewRoom = () => {
         floor: Number(floor),
         notes: notes || undefined,
       })
-      window.location.href = '/rooms'
-    } catch (err: any) {
-      setError(err?.response?.data?.error || 'Could not save the room.')
+      window.location.href = '/admin/rooms'
+    } catch (err) {
+      setError(apiErrorMessage(err, 'Could not save the room.'))
     } finally {
       setSaving(false)
     }
@@ -56,25 +57,25 @@ const NewRoom = () => {
               <span className="material-symbols-outlined text-white" style={{ fontVariationSettings: "'FILL' 1" }}>bed</span>
             </div>
             <div>
-              <h1 className="font-extrabold tracking-tight text-[#102A43] dark:text-white text-lg">LuxStay Management</h1>
+              <h1 className="font-extrabold tracking-tight text-[#102A43] dark:text-white text-lg">Maison Center</h1>
               <p className="text-xs text-slate-500">Corporate Admin</p>
             </div>
           </div>
         </div>
         <nav className="flex-1 mt-6">
-          <a className="text-slate-600 dark:text-slate-400 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all scale-98 active:scale-95 duration-200" href="/dashboard">
+          <a className="text-slate-600 dark:text-slate-400 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all scale-98 active:scale-95 duration-200" href="/admin/dashboard">
             <span className="material-symbols-outlined">dashboard</span>
             Dashboard
           </a>
-          <a className="bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 border-r-4 border-blue-700 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all scale-98 active:scale-95 duration-200" href="/rooms">
+          <a className="bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 border-r-4 border-blue-700 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all scale-98 active:scale-95 duration-200" href="/admin/rooms">
             <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>bed</span>
             Room Management
           </a>
-          <a className="text-slate-600 dark:text-slate-400 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all scale-98 active:scale-95 duration-200" href="/calendar">
+          <a className="text-slate-600 dark:text-slate-400 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all scale-98 active:scale-95 duration-200" href="/admin/calendar">
             <span className="material-symbols-outlined">calendar_month</span>
             Booking Calendar
           </a>
-          <a className="text-slate-600 dark:text-slate-400 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all scale-98 active:scale-95 duration-200" href="/guests">
+          <a className="text-slate-600 dark:text-slate-400 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all scale-98 active:scale-95 duration-200" href="/admin/guests">
             <span className="material-symbols-outlined">group</span>
             Guest Directory
           </a>
@@ -84,7 +85,7 @@ const NewRoom = () => {
             <span className="material-symbols-outlined">contact_support</span>
             Support
           </a>
-          <a className="text-slate-600 dark:text-slate-400 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all scale-98 active:scale-95 duration-200" href="/sign-in">
+          <a className="text-slate-600 dark:text-slate-400 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all scale-98 active:scale-95 duration-200" href="/admin/sign-in">
             <span className="material-symbols-outlined">logout</span>
             Sign Out
           </a>
@@ -127,7 +128,7 @@ const NewRoom = () => {
               <p className="font-body-md text-body-md text-secondary">Configure a new room unit, assign its location, and set the initial availability profile.</p>
             </div>
             <nav className="flex items-center gap-2 text-body-sm text-secondary">
-              <a className="hover:text-primary" href="/rooms">Room Management</a>
+              <a className="hover:text-primary" href="/admin/rooms">Room Management</a>
               <span className="material-symbols-outlined text-sm">chevron_right</span>
               <span className="text-primary font-bold">New Room</span>
             </nav>
@@ -233,7 +234,7 @@ const NewRoom = () => {
               </p>
             )}
             <div className="flex justify-end gap-md mt-lg">
-              <a className="px-lg py-sm rounded-lg border border-outline-variant text-secondary font-label-bold hover:bg-surface-container transition-colors" href="/rooms">
+              <a className="px-lg py-sm rounded-lg border border-outline-variant text-secondary font-label-bold hover:bg-surface-container transition-colors" href="/admin/rooms">
                 Cancel
               </a>
               <button className="px-lg py-sm rounded-lg bg-primary-container text-white font-label-bold hover:opacity-90 transition-opacity shadow-sm flex items-center gap-2 disabled:opacity-60" type="submit" disabled={saving || !roomTypeId}>

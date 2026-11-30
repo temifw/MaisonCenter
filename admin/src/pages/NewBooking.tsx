@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { hotelService, type RoomType } from '../services/hotelService'
+import { apiErrorMessage } from '../services/http'
 
 const NewBooking = () => {
   const [roomTypes, setRoomTypes] = useState<RoomType[]>([])
@@ -50,9 +51,9 @@ const NewBooking = () => {
         specialRequests: notes || undefined,
         source: 'walk_in',
       })
-      window.location.href = `/booking-confirmation?id=${res.data.id}`
-    } catch (err: any) {
-      setError(err?.response?.data?.error || 'Could not create the booking.')
+      window.location.href = `/admin/booking-confirmation?id=${res.data.id}`
+    } catch (err) {
+      setError(apiErrorMessage(err, 'Could not create the booking.'))
     } finally {
       setSubmitting(false)
     }
@@ -62,23 +63,23 @@ const NewBooking = () => {
     <div className="bg-background text-on-background min-h-screen flex">
       <aside className="fixed left-0 top-0 h-full flex flex-col z-50 bg-white dark:bg-slate-950 text-[#102A43] dark:text-slate-100 w-64 border-r border-slate-200 dark:border-slate-800 shadow-sm font-manrope text-sm font-medium">
         <div className="p-6 flex flex-col gap-1">
-          <h1 className="font-extrabold tracking-tight text-[#102A43] dark:text-white text-xl">LuxStay Management</h1>
+          <h1 className="font-extrabold tracking-tight text-[#102A43] dark:text-white text-xl">Maison Center</h1>
           <p className="text-slate-500 text-xs">Corporate Admin</p>
         </div>
         <nav className="flex-1 px-2 space-y-1">
-          <a className="text-slate-600 dark:text-slate-400 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all scale-98 active:scale-95 duration-200" href="/dashboard">
+          <a className="text-slate-600 dark:text-slate-400 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all scale-98 active:scale-95 duration-200" href="/admin/dashboard">
             <span className="material-symbols-outlined" data-icon="dashboard">dashboard</span>
             <span>Dashboard</span>
           </a>
-          <a className="text-slate-600 dark:text-slate-400 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all scale-98 active:scale-95 duration-200" href="/rooms">
+          <a className="text-slate-600 dark:text-slate-400 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all scale-98 active:scale-95 duration-200" href="/admin/rooms">
             <span className="material-symbols-outlined" data-icon="bed">bed</span>
             <span>Room Management</span>
           </a>
-          <a className="bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 border-r-4 border-blue-700 px-4 py-3 flex items-center gap-3 scale-98 active:scale-95 duration-200" href="/calendar">
+          <a className="bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 border-r-4 border-blue-700 px-4 py-3 flex items-center gap-3 scale-98 active:scale-95 duration-200" href="/admin/calendar">
             <span className="material-symbols-outlined" data-icon="calendar_month">calendar_month</span>
             <span>Booking Calendar</span>
           </a>
-          <a className="text-slate-600 dark:text-slate-400 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all scale-98 active:scale-95 duration-200" href="/guests">
+          <a className="text-slate-600 dark:text-slate-400 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all scale-98 active:scale-95 duration-200" href="/admin/guests">
             <span className="material-symbols-outlined" data-icon="group">group</span>
             <span>Guest Directory</span>
           </a>
@@ -88,7 +89,7 @@ const NewBooking = () => {
             <span className="material-symbols-outlined" data-icon="contact_support">contact_support</span>
             <span>Support</span>
           </a>
-          <a className="text-slate-600 dark:text-slate-400 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all" href="/sign-in">
+          <a className="text-slate-600 dark:text-slate-400 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all" href="/admin/sign-in">
             <span className="material-symbols-outlined" data-icon="logout">logout</span>
             <span>Sign Out</span>
           </a>
@@ -129,7 +130,7 @@ const NewBooking = () => {
           <div className="flex items-center justify-between mb-8">
             <div>
               <h2 className="font-h1 text-h1 text-primary">New Room Reservation</h2>
-              <p className="font-body-md text-body-md text-secondary">Create a new booking entry for LuxStay Premier Suites.</p>
+              <p className="font-body-md text-body-md text-secondary">Create a new booking entry for Maison Center.</p>
             </div>
             <nav className="flex items-center gap-2 text-sm text-slate-500">
               <span>Calendar</span>
@@ -279,7 +280,7 @@ const NewBooking = () => {
                       {submitting ? 'Creating…' : 'Confirm Booking'}
                       <span className="material-symbols-outlined" data-icon="arrow_forward">arrow_forward</span>
                     </button>
-                    <a className="w-full py-3 bg-white text-secondary border border-outline-variant rounded-lg font-bold hover:bg-slate-50 active:scale-[0.98] transition-all flex items-center justify-center" href="/dashboard">
+                    <a className="w-full py-3 bg-white text-secondary border border-outline-variant rounded-lg font-bold hover:bg-slate-50 active:scale-[0.98] transition-all flex items-center justify-center" href="/admin/dashboard">
                       Cancel &amp; Return
                     </a>
                   </div>
@@ -301,7 +302,7 @@ const NewBooking = () => {
                   <img alt="Property Location Map" className="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCadUK4_zJnHnRvjJJNhxlh7ywgoH5Y4Su0OiIuAyifMDuCWkYud_8QW5Qn28-zPYHjoDw87Jus_RZf9l4uqOxNV6z1FrFGuWRBbYH7wNpzSbgrXM_wFxksE8ZIhzD6KYuOtjufc8Qsadd5amCBRJVkZoiULRgb3M5yuNYEN3-3G-79oNZlSb9YNP0nnzlZYXq5_empjziqczLhE2_--4UR4IzSG8eVH0igJKH8gH1jDgdVFrToHCJhMVNSd7qf33I1nzjtfFymS_Y" />
                 </div>
                 <div>
-                  <p className="text-xs font-bold text-primary">LuxStay Premier Suites</p>
+                  <p className="text-xs font-bold text-primary">Maison Center</p>
                   <p className="text-[10px] text-secondary leading-tight mt-1">482 Park Avenue, Manhattan<br />New York, NY 10022</p>
                 </div>
               </div>

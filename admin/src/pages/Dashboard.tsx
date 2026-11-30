@@ -25,25 +25,25 @@ const Dashboard: React.FC = () => {
               <span className="material-symbols-outlined text-white" style={{ fontVariationSettings: "'FILL' 1" }}>apartment</span>
             </div>
             <div>
-              <h2 className="font-extrabold tracking-tight text-[#102A43] dark:text-white text-lg">LuxStay Management</h2>
+              <h2 className="font-extrabold tracking-tight text-[#102A43] dark:text-white text-lg">Maison Center</h2>
               <p className="text-xs text-secondary opacity-70">Corporate Admin</p>
             </div>
           </div>
         </div>
         <nav className="flex-1 px-4 space-y-2">
-          <a className="bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 border-r-4 border-blue-700 px-4 py-3 flex items-center gap-3 scale-98 active:scale-95 duration-200" href="/dashboard">
+          <a className="bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 border-r-4 border-blue-700 px-4 py-3 flex items-center gap-3 scale-98 active:scale-95 duration-200" href="/admin/dashboard">
             <span className="material-symbols-outlined" data-icon="dashboard">dashboard</span>
             <span>Dashboard</span>
           </a>
-          <a className="text-slate-600 dark:text-slate-400 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all scale-98 active:scale-95 duration-200" href="/rooms">
+          <a className="text-slate-600 dark:text-slate-400 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all scale-98 active:scale-95 duration-200" href="/admin/rooms">
             <span className="material-symbols-outlined" data-icon="bed">bed</span>
             <span>Room Management</span>
           </a>
-          <a className="text-slate-600 dark:text-slate-400 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all scale-98 active:scale-95 duration-200" href="/calendar">
+          <a className="text-slate-600 dark:text-slate-400 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all scale-98 active:scale-95 duration-200" href="/admin/calendar">
             <span className="material-symbols-outlined" data-icon="calendar_month">calendar_month</span>
             <span>Booking Calendar</span>
           </a>
-          <a className="text-slate-600 dark:text-slate-400 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all scale-98 active:scale-95 duration-200" href="/guests">
+          <a className="text-slate-600 dark:text-slate-400 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all scale-98 active:scale-95 duration-200" href="/admin/guests">
             <span className="material-symbols-outlined" data-icon="group">group</span>
             <span>Guest Directory</span>
           </a>
@@ -53,7 +53,7 @@ const Dashboard: React.FC = () => {
             <span className="material-symbols-outlined" data-icon="contact_support">contact_support</span>
             <span>Support</span>
           </a>
-          <a className="text-slate-600 dark:text-slate-400 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all scale-98 active:scale-95 duration-200" href="/sign-in">
+          <a className="text-slate-600 dark:text-slate-400 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all scale-98 active:scale-95 duration-200" href="/admin/sign-in">
             <span className="material-symbols-outlined" data-icon="logout">logout</span>
             <span>Sign Out</span>
           </a>
@@ -65,7 +65,7 @@ const Dashboard: React.FC = () => {
         {/* TopNavBar */}
         <header className="sticky top-0 z-40 flex items-center justify-between px-6 py-2 w-full bg-white dark:bg-slate-950 text-[#102A43] dark:text-slate-100 font-manrope antialiased border-b border-slate-200 dark:border-slate-800 shadow-sm h-16">
           <div className="flex items-center gap-8">
-            <h1 className="text-xl font-bold text-[#102A43] dark:text-white">LuxStay PMS</h1>
+            <h1 className="text-xl font-bold text-[#102A43] dark:text-white">Maison Center</h1>
             <div className="relative w-80">
               <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm">search</span>
               <input className="w-full bg-surface-container-low border-none rounded-full py-2 pl-10 pr-4 text-sm focus:ring-2 focus:ring-primary-container" placeholder="Search reservations, guests..." type="text" />
@@ -102,7 +102,7 @@ const Dashboard: React.FC = () => {
               <h2 className="font-h1 text-h1 text-primary">Property Overview</h2>
               <p className="font-body-md text-body-md text-secondary">Live metrics and performance summary for today, October 24th.</p>
             </div>
-            <a className="bg-primary text-on-primary font-label-bold text-label-bold px-lg py-sm rounded-lg flex items-center gap-2 hover:opacity-90 transition-all" href="/new-booking">
+            <a className="bg-primary text-on-primary font-label-bold text-label-bold px-lg py-sm rounded-lg flex items-center gap-2 hover:opacity-90 transition-all" href="/admin/new-booking">
               <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>add</span>
               NEW BOOKING
             </a>
@@ -311,7 +311,7 @@ const Dashboard: React.FC = () => {
                           <span className="px-2 py-1 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 uppercase">{b.status}</span>
                         </td>
                         <td className="py-md text-right">
-                          <a className="p-1 hover:text-primary-container" href="/calendar"><span className="material-symbols-outlined text-sm">more_horiz</span></a>
+                          <a className="p-1 hover:text-primary-container" href="/admin/calendar"><span className="material-symbols-outlined text-sm">more_horiz</span></a>
                         </td>
                       </tr>
                     ))}

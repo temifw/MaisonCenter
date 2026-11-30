@@ -1,28 +1,16 @@
-import { createContext, useState, useContext, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { authService, type AuthUser } from '../services/authService';
-
-interface AuthContextType {
-  user: AuthUser | null;
-  loading: boolean;       // true while we hydrate from a stored token
-  isStaff: boolean;
-  login: (email: string, password: string) => Promise<AuthUser>;
-  logout: () => void;
-}
-
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
+import { AuthContext } from './useAuth';
 
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [user, setUser] = useState<AuthUser | null>(null);
-  const [loading, setLoading] = useState(true);
+  // Only "loading" if there's a stored token to validate.
+  const [loading, setLoading] = useState(() => Boolean(localStorage.getItem('authToken')));
 
   // On first load (and after full-page navigations) rebuild the session
   // from the token we stored in localStorage.
   useEffect(() => {
-    const token = localStorage.getItem('authToken');
-    if (!token) {
-      setLoading(false);
-      return;
-    }
+    if (!localStorage.getItem('authToken')) return;
     authService
       .getCurrentUser()
       .then((res) => {
@@ -47,7 +35,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     authService.logout().catch(() => {});
     localStorage.removeItem('authToken');
     setUser(null);
-    window.location.href = '/sign-in';
+    window.location.href = '/admin/sign-in';
   }, []);
 
   return (
@@ -57,10 +45,4 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       {children}
     </AuthContext.Provider>
   );
-};
-
-export const useAuth = () => {
-  const context = useContext(AuthContext);
-  if (!context) throw new Error('useAuth must be used within AuthProvider');
-  return context;
 };

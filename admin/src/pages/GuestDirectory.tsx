@@ -9,8 +9,8 @@ const GuestDirectory: React.FC = () => {
   // Debounced search against GET /guests?search=
   useEffect(() => {
     let active = true;
-    setLoading(true);
     const t = setTimeout(() => {
+      setLoading(true);
       hotelService
         .getGuests(search)
         .then((res) => { if (active) setGuests(res.data); })
@@ -30,25 +30,25 @@ const GuestDirectory: React.FC = () => {
               <span className="material-symbols-outlined text-white" style={{ fontVariationSettings: "'FILL' 1" }}>bed</span>
             </div>
             <div>
-              <h1 className="font-extrabold tracking-tight text-[#102A43] dark:text-white text-lg">LuxStay Management</h1>
+              <h1 className="font-extrabold tracking-tight text-[#102A43] dark:text-white text-lg">Maison Center</h1>
               <p className="text-xs text-slate-500">Corporate Admin</p>
             </div>
           </div>
         </div>
         <nav className="flex-1 px-4 space-y-1">
-          <a className="text-slate-600 dark:text-slate-400 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all scale-98 active:scale-95 duration-200" href="/dashboard">
+          <a className="text-slate-600 dark:text-slate-400 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all scale-98 active:scale-95 duration-200" href="/admin/dashboard">
             <span className="material-symbols-outlined">dashboard</span>
             Dashboard
           </a>
-          <a className="text-slate-600 dark:text-slate-400 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all scale-98 active:scale-95 duration-200" href="/rooms">
+          <a className="text-slate-600 dark:text-slate-400 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all scale-98 active:scale-95 duration-200" href="/admin/rooms">
             <span className="material-symbols-outlined">bed</span>
             Room Management
           </a>
-          <a className="text-slate-600 dark:text-slate-400 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all scale-98 active:scale-95 duration-200" href="/calendar">
+          <a className="text-slate-600 dark:text-slate-400 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all scale-98 active:scale-95 duration-200" href="/admin/calendar">
             <span className="material-symbols-outlined">calendar_month</span>
             Booking Calendar
           </a>
-          <a className="bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 border-r-4 border-blue-700 px-4 py-3 flex items-center gap-3 scale-98 active:scale-95 duration-200" href="/guests">
+          <a className="bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 border-r-4 border-blue-700 px-4 py-3 flex items-center gap-3 scale-98 active:scale-95 duration-200" href="/admin/guests">
             <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>group</span>
             Guest Directory
           </a>
@@ -58,7 +58,7 @@ const GuestDirectory: React.FC = () => {
             <span className="material-symbols-outlined">contact_support</span>
             Support
           </a>
-          <a className="text-slate-600 dark:text-slate-400 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all" href="/sign-in">
+          <a className="text-slate-600 dark:text-slate-400 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all" href="/admin/sign-in">
             <span className="material-symbols-outlined">logout</span>
             Sign Out
           </a>

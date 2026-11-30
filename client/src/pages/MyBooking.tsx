@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import Layout from '../components/Layout';
 import { hotelService, type BookingLookup } from '../services/hotelService';
+import { apiErrorMessage } from '../services/http';
 
 const fmtDate = (d: string) => {
   try {
@@ -34,11 +35,8 @@ const MyBooking = () => {
     try {
       const res = await hotelService.lookupBooking(code.trim(), email.trim());
       setBooking(res.data);
-    } catch (err: any) {
-      setError(
-        err?.response?.data?.error ||
-          'We could not find a booking matching that code and email.'
-      );
+    } catch (err) {
+      setError(apiErrorMessage(err, 'We could not find a booking matching that code and email.'));
     } finally {
       setBusy(false);
     }

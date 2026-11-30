@@ -12,3 +12,12 @@ const apiClient = axios.create({
 });
 
 export default apiClient;
+
+// Pull the API's { error } message out of a failed request, if there is one.
+export function apiErrorMessage(err: unknown, fallback: string): string {
+  if (axios.isAxiosError(err)) {
+    const msg = (err.response?.data as { error?: unknown } | undefined)?.error;
+    if (typeof msg === 'string' && msg) return msg;
+  }
+  return fallback;
+}

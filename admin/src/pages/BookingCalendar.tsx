@@ -8,8 +8,9 @@ const STATUS_BAR: Record<string, string> = {
 };
 
 const BookingCalendar: React.FC = () => {
-  const [bookings, setBookings] = useState<Booking[]>([]);
-  const [loading, setLoading] = useState(true);
+  // Bookings tagged with the week they belong to; while the shown week
+  // differs from the loaded one, we're loading.
+  const [loaded, setLoaded] = useState<{ key: string; bookings: Booking[] } | null>(null);
 
   // `anchor` is any date within the week currently being viewed.
   // Changing it lets the admin page back and forth through weeks.
@@ -44,16 +45,21 @@ const BookingCalendar: React.FC = () => {
     year: 'numeric',
   })}`;
 
+  const from = weekDays[0].toISOString().slice(0, 10);
+  const to = weekDays[6].toISOString().slice(0, 10);
+  const weekKey = `${from}|${to}`;
+  const loading = loaded?.key !== weekKey;
+  const bookings = loading ? [] : loaded.bookings;
+
   useEffect(() => {
-    const from = weekDays[0].toISOString().slice(0, 10);
-    const to = weekDays[6].toISOString().slice(0, 10);
-    setLoading(true);
+    let active = true;
     hotelService
       .getCalendar(from, to)
-      .then((r) => setBookings(r.data))
-      .catch(() => setBookings([]))
-      .finally(() => setLoading(false));
-  }, [weekDays]);
+      .then((r) => r.data)
+      .catch(() => [] as Booking[])
+      .then((data) => { if (active) setLoaded({ key: `${from}|${to}`, bookings: data }); });
+    return () => { active = false; };
+  }, [from, to]);
 
   const todayStr = new Date().toISOString().slice(0, 10);
 
@@ -65,24 +71,24 @@ const BookingCalendar: React.FC = () => {
           <div className="w-12 h-12 rounded-xl bg-primary-container flex items-center justify-center mb-4">
             <span className="material-symbols-outlined text-white" style={{ fontVariationSettings: "'FILL' 1" }}>hotel</span>
           </div>
-          <h1 className="font-extrabold tracking-tight text-[#102A43] dark:text-white text-lg">LuxStay Management</h1>
+          <h1 className="font-extrabold tracking-tight text-[#102A43] dark:text-white text-lg">Maison Center</h1>
           <p className="text-xs text-slate-500 mt-1">Corporate Admin</p>
         </div>
         <nav className="flex-1 py-6 overflow-y-auto">
-          <a className="text-slate-600 dark:text-slate-400 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all scale-98 active:scale-95 duration-200" href="/dashboard">
+          <a className="text-slate-600 dark:text-slate-400 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all scale-98 active:scale-95 duration-200" href="/admin/dashboard">
             <span className="material-symbols-outlined" data-icon="dashboard">dashboard</span>
             <span>Dashboard</span>
           </a>
-          <a className="text-slate-600 dark:text-slate-400 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all scale-98 active:scale-95 duration-200" href="/rooms">
+          <a className="text-slate-600 dark:text-slate-400 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all scale-98 active:scale-95 duration-200" href="/admin/rooms">
             <span className="material-symbols-outlined" data-icon="bed">bed</span>
             <span>Room Management</span>
           </a>
           {/* Active Tab: Booking Calendar */}
-          <a className="bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 border-r-4 border-blue-700 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all scale-98 active:scale-95 duration-200 font-bold" href="/calendar">
+          <a className="bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 border-r-4 border-blue-700 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all scale-98 active:scale-95 duration-200 font-bold" href="/admin/calendar">
             <span className="material-symbols-outlined" data-icon="calendar_month">calendar_month</span>
             <span>Booking Calendar</span>
           </a>
-          <a className="text-slate-600 dark:text-slate-400 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all scale-98 active:scale-95 duration-200" href="/guests">
+          <a className="text-slate-600 dark:text-slate-400 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all scale-98 active:scale-95 duration-200" href="/admin/guests">
             <span className="material-symbols-outlined" data-icon="group">group</span>
             <span>Guest Directory</span>
           </a>
@@ -92,7 +98,7 @@ const BookingCalendar: React.FC = () => {
             <span className="material-symbols-outlined" data-icon="contact_support">contact_support</span>
             <span>Support</span>
           </a>
-          <a className="text-slate-600 dark:text-slate-400 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all" href="/sign-in">
+          <a className="text-slate-600 dark:text-slate-400 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all" href="/admin/sign-in">
             <span className="material-symbols-outlined" data-icon="logout">logout</span>
             <span>Sign Out</span>
           </a>
@@ -167,7 +173,7 @@ const BookingCalendar: React.FC = () => {
               <button className="px-3 py-1.5 text-xs font-bold rounded-md bg-white shadow-sm text-primary">Week</button>
               <button className="px-3 py-1.5 text-xs font-medium text-secondary hover:text-primary">Month</button>
             </div>
-            <a className="flex items-center gap-2 px-4 py-2 bg-primary-container text-white rounded-lg text-body-md font-bold hover:opacity-90 transition-all shadow-md" href="/new-booking">
+            <a className="flex items-center gap-2 px-4 py-2 bg-primary-container text-white rounded-lg text-body-md font-bold hover:opacity-90 transition-all shadow-md" href="/admin/new-booking">
               <span className="material-symbols-outlined text-[20px]" style={{ fontVariationSettings: "'FILL' 1" }}>add</span>
               New Booking
             </a>

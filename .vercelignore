@@ -1,20 +1,13 @@
-# =====================================================================
-# .vercelignore — applies to the API project only (Root Directory = .).
-#
-# The API function needs just api/ and server/. Excluding the two front
-# ends keeps the upload small and the build fast; they deploy as their
-# own Vercel projects with their own Root Directory settings, and this
-# file does not affect them.
-# =====================================================================
-
-client
-admin
+# Files Vercel doesn't need to build or run the site. client/, admin/,
+# api/ and server/ must all be uploaded — they're one deployment.
+node_modules
+client/node_modules
+admin/node_modules
+dist
+client/dist
+admin/dist
 supabase
 docs
-node_modules
-
-*.md
 .vscode
-.git
-.nvmrc
+.claude
 email-preview.html

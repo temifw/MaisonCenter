@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { useAuth } from '../context/AuthContext';
+import axios from 'axios';
+import { useAuth } from '../context/useAuth';
 
 const SignIn = () => {
     const { login } = useAuth();
@@ -30,16 +31,18 @@ const SignIn = () => {
                 localStorage.removeItem('authToken');
                 return;
             }
-            window.location.href = '/dashboard';
-        } catch (err: any) {
-            if (err?.response?.data?.error) {
+            window.location.href = '/admin/dashboard';
+        } catch (err) {
+            const res = axios.isAxiosError(err) ? err.response : undefined;
+            const apiMsg = (res?.data as { error?: string } | undefined)?.error;
+            if (apiMsg) {
                 // Server responded with a real error (e.g. wrong password).
-                setError(err.response.data.error);
-            } else if (err?.response) {
-                setError(`Server error (${err.response.status}). Check the API logs.`);
+                setError(apiMsg);
+            } else if (res) {
+                setError(`Server error (${res.status}). Check the API logs.`);
             } else {
-                // No response at all => the API server wasn't reachable.
-                setError('Cannot reach the API at http://localhost:3000. Is the backend running (npm run dev) and is the .env loaded?');
+                // No response at all => the API wasn't reachable.
+                setError('Cannot reach the server. Locally, is `npm run dev` running?');
             }
         } finally {
             setIsAuthenticating(false);
@@ -61,7 +64,7 @@ const SignIn = () => {
                     <div className="bg-primary-container p-sm rounded-xl mb-md">
                         <span className="material-symbols-outlined text-primary-fixed text-[32px]">domain</span>
                     </div>
-                    <h1 className="font-h2 text-h2 font-bold text-surface-container-lowest tracking-tight">LuxStay Management</h1>
+                    <h1 className="font-h2 text-h2 font-bold text-surface-container-lowest tracking-tight">Maison Center</h1>
                     <p className="font-body-md text-body-md text-on-primary-container mt-xs">Enterprise Property Solutions</p>
                 </div>
                 
@@ -83,7 +86,7 @@ const SignIn = () => {
                             <label className="font-label-bold text-label-bold text-on-surface-variant" htmlFor="email">Email Address</label>
                             <div className="relative group">
                                 <span className="material-symbols-outlined absolute left-md top-1/2 -translate-y-1/2 text-outline text-[20px] group-focus-within:text-primary transition-colors">mail</span>
-                                <input className="w-full pl-[48px] pr-md py-md bg-surface border border-outline-variant rounded-lg font-body-md text-body-md focus:ring-2 focus:ring-primary-container focus:border-primary outline-none transition-all" id="email" name="email" placeholder="admin@luxstay.com" required type="email" value={email} onChange={(e) => setEmail(e.target.value)}/>
+                                <input className="w-full pl-[48px] pr-md py-md bg-surface border border-outline-variant rounded-lg font-body-md text-body-md focus:ring-2 focus:ring-primary-container focus:border-primary outline-none transition-all" id="email" name="email" placeholder="admin@maisoncenter.com" required type="email" value={email} onChange={(e) => setEmail(e.target.value)}/>
                             </div>
                         </div>
                         
@@ -146,7 +149,7 @@ const SignIn = () => {
             {/* Footer Copyright */}
             <footer className="absolute bottom-margin left-0 right-0 z-20 text-center">
                 <p className="font-body-sm text-body-sm text-on-primary-container/60">
-                    © 2024 LuxStay Management. All rights reserved. Secure Server Node L-04.
+                    © 2026 Maison Center. All rights reserved. Secure Server Node L-04.
                 </p>
             </footer>
         </div>

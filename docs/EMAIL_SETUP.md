@@ -287,11 +287,6 @@ querying bookings with `check_in = tomorrow` covers this.
 that becomes a problem, add an `email_log` table and retry the failures
 on a schedule rather than adding retry loops inline.
 
-**Retire the old edge function.** `supabase/functions/send-booking-email/`
-is now dead code — it used Resend's HTTP API and was never reachable
-because `SUPABASE_SERVICE_ROLE_KEY` was absent from `server/.env`. Delete
-it once the SMTP path is confirmed working in production.
-
 ---
 
 ## Appendix — Using a different provider
