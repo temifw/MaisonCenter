@@ -18,6 +18,8 @@ export interface Booking {
   status: string;
   total_price: number;
   rooms?: { room_number: string; room_types?: { name: string } };
+  /** Set by POST /bookings: true when a confirmation email was dispatched. */
+  email_sent?: boolean;
 }
 
 // Shape returned by the public code+email lookup (get_booking_by_code RPC).

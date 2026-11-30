@@ -35,6 +35,22 @@ const Book = () => {
     return ms > 0 ? Math.round(ms / 86400000) : 0;
   }, [checkIn, checkOut]);
   const total = selected ? Number(selected.base_price) * nights : 0;
+  const capacity = selected?.capacity ?? 4;
+
+  // Local "today" as YYYY-MM-DD, for the date pickers' min.
+  const today = useMemo(() => {
+    const d = new Date();
+    d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+    return d.toISOString().slice(0, 10);
+  }, []);
+  const dayAfter = (date: string) => {
+    const d = new Date(`${date}T00:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + 1);
+    return d.toISOString().slice(0, 10);
+  };
+
+  // Keep the guest count within the selected room's capacity.
+  const guestsCount = Math.min(guests, capacity);
 
   useEffect(() => { setAvailability(null); }, [roomTypeId, checkIn, checkOut]);
 
@@ -60,6 +76,7 @@ const Book = () => {
     setError(null);
     if (!roomTypeId) return setError('Please choose a room.');
     if (nights <= 0) return setError('Check-out must be after check-in.');
+    if (checkIn < today) return setError("Check-in can't be in the past.");
     setSubmitting(true);
     try {
       const res = await hotelService.createBooking({
@@ -67,9 +84,9 @@ const Book = () => {
         checkIn,
         checkOut,
         guestName,
-        guestEmail: guestEmail || undefined,
+        guestEmail: guestEmail.trim(),
         guestPhone: guestPhone || undefined,
-        guestsCount: guests,
+        guestsCount,
         specialRequests: requests || undefined,
       });
       setConfirmed(res.data);
@@ -89,7 +106,10 @@ const Book = () => {
             <span className="material-symbols-outlined text-6xl text-[#776E20] mb-6">check_circle</span>
             <h1 className="font-display-lg text-4xl text-stone-900 mb-4">Reservation Confirmed</h1>
             <p className="text-stone-500 font-body-lg mb-8">
-              Thank you, {guestName}. {guestEmail ? 'A confirmation has been sent to your email.' : ''}
+              Thank you, {guestName}.{' '}
+              {confirmed.email_sent
+                ? <>A confirmation is on its way to <strong>{guestEmail}</strong>.</>
+                : 'Please save your booking code below.'}
             </p>
             <div className="bg-stone-50 border border-[#776E20]/40 p-6 mb-8">
               <span className="font-label-caps text-stone-500 block mb-2">YOUR BOOKING CODE</span>
@@ -137,11 +157,11 @@ const Book = () => {
 
             <div>
               <label className="font-label-caps text-stone-500 block mb-3">CHECK-IN</label>
-              <input className="w-full border border-stone-300 px-4 py-4 font-body-md focus:border-[#776E20] outline-none" type="date" required value={checkIn} onChange={(e) => setCheckIn(e.target.value)} />
+              <input className="w-full border border-stone-300 px-4 py-4 font-body-md focus:border-[#776E20] outline-none" type="date" required min={today} value={checkIn} onChange={(e) => setCheckIn(e.target.value)} />
             </div>
             <div>
               <label className="font-label-caps text-stone-500 block mb-3">CHECK-OUT</label>
-              <input className="w-full border border-stone-300 px-4 py-4 font-body-md focus:border-[#776E20] outline-none" type="date" required value={checkOut} onChange={(e) => setCheckOut(e.target.value)} />
+              <input className="w-full border border-stone-300 px-4 py-4 font-body-md focus:border-[#776E20] outline-none" type="date" required min={checkIn ? dayAfter(checkIn) : dayAfter(today)} value={checkOut} onChange={(e) => setCheckOut(e.target.value)} />
             </div>
 
             <div className="md:col-span-2 flex items-center gap-4">
@@ -158,7 +178,7 @@ const Book = () => {
             </div>
             <div>
               <label className="font-label-caps text-stone-500 block mb-3">EMAIL</label>
-              <input className="w-full border border-stone-300 px-4 py-4 font-body-md focus:border-[#776E20] outline-none" type="email" value={guestEmail} onChange={(e) => setGuestEmail(e.target.value)} />
+              <input className="w-full border border-stone-300 px-4 py-4 font-body-md focus:border-[#776E20] outline-none" type="email" required value={guestEmail} onChange={(e) => setGuestEmail(e.target.value)} />
             </div>
             <div>
               <label className="font-label-caps text-stone-500 block mb-3">PHONE</label>
@@ -166,8 +186,8 @@ const Book = () => {
             </div>
             <div>
               <label className="font-label-caps text-stone-500 block mb-3">GUESTS</label>
-              <select className="w-full border border-stone-300 px-4 py-4 font-body-md focus:border-[#776E20] outline-none" value={guests} onChange={(e) => setGuests(Number(e.target.value))}>
-                {[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n} Guest{n === 1 ? '' : 's'}</option>)}
+              <select className="w-full border border-stone-300 px-4 py-4 font-body-md focus:border-[#776E20] outline-none" value={guestsCount} onChange={(e) => setGuests(Number(e.target.value))}>
+                {Array.from({ length: capacity }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n} Guest{n === 1 ? '' : 's'}</option>)}
               </select>
             </div>
             <div className="md:col-span-2">

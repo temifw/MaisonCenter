@@ -8,6 +8,7 @@
 const express = require("express");
 const router = express.Router();
 const { requireStaff } = require("../middleware/auth");
+const { validateDates } = require("../lib/validate");
 
 // GET /api/rooms/types  -> bookable room categories (public)
 router.get("/types", async (req, res, next) => {
@@ -34,6 +35,9 @@ router.get("/availability", async (req, res, next) => {
         .status(400)
         .json({ error: "roomTypeId, checkIn and checkOut are required" });
     }
+    // Past dates are allowed here (staff look back); only shape/order matter.
+    const dateError = validateDates(checkIn, checkOut, { allowPast: true });
+    if (dateError) return res.status(400).json({ error: dateError });
     const { data, error } = await req.db.rpc("check_availability", {
       p_room_type_id: roomTypeId,
       p_check_in: checkIn,

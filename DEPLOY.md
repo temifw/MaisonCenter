@@ -257,6 +257,7 @@ Every row below is a failure actually seen on this project.
 
 | Symptom | Cause and fix |
 | --- | --- |
+| `npm error Missing script: "build"`, exit 1 | Vercel built the **repo root** instead of `client/`. The root `package.json` deliberately has no `build` script (the API needs no build). Set Root Directory to `client` and redeploy. Corroborating clue: the build log lists `.git/hooks/*`, which only appears when the root is the build context. |
 | `npm run build` exits **254** | Committed `client/node_modules`. Part 1.1. |
 | `404: NOT_FOUND` everywhere, deploy <15s, *"Build output contains no functions or static directory"* | Framework Preset is **Other**, so the build never ran. Set it to **Vite** + `npm run build` + `dist`, then redeploy. |
 | Site loads but Rooms is empty; DevTools shows calls to `localhost:3000` | `VITE_API_URL` unset, or set *after* the build. Set it, then **redeploy**. |

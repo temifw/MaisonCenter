@@ -8,7 +8,8 @@
 const express = require("express");
 const router = express.Router();
 const { requireAuth, requireStaff } = require("../middleware/auth");
-const { sendBookingEmail } = require("../lib/email");
+const { sendBookingEmail, isConfigured: emailEnabled } = require("../lib/email");
+const { EMAIL_RE, validateDates } = require("../lib/validate");
 
 // On serverless the function may be frozen the moment we respond, so a
 // detached email promise would never finish. See the note in POST /.
@@ -41,12 +42,65 @@ function sendRpcError(res, error) {
   return res.status(400).json({ error: msg });
 }
 
+// ----- input validation ----------------------------------------------
+// The RPC guarantees no double-booking; these checks just give clear
+// messages for bad input. See lib/validate.js.
+
+async function isStaff(req) {
+  if (!req.user) return false;
+  const { data } = await req.db.from("staff").select("id").eq("id", req.user.id).maybeSingle();
+  return Boolean(data);
+}
+
 // POST /api/bookings  -> create a booking
 // Works for guest checkout (no token), logged-in customers (token ->
 // profile linked), and staff walk-ins (source: 'walk_in', roomId set).
 router.post("/", async (req, res, next) => {
   try {
-    const b = req.body;
+    const b = req.body || {};
+
+    // Walk-ins and picking a specific room are staff-only; staff may
+    // also skip the email and back-date a booking.
+    const staffRequest = b.source === "walk_in" || b.roomId;
+    const staff = staffRequest ? await isStaff(req) : false;
+    if (staffRequest && !staff) {
+      return res.status(403).json({ error: "Only staff can create walk-in bookings." });
+    }
+
+    const guestName = typeof b.guestName === "string" ? b.guestName.trim() : "";
+    const guestEmail = typeof b.guestEmail === "string" ? b.guestEmail.trim() : "";
+    if (!b.roomTypeId) return res.status(400).json({ error: "Please choose a room type." });
+    if (!guestName) return res.status(400).json({ error: "Guest name is required." });
+    if (!guestEmail && !staff) {
+      return res.status(400).json({ error: "Email is required — it's how you'll receive and look up your booking." });
+    }
+    if (guestEmail && !EMAIL_RE.test(guestEmail)) {
+      return res.status(400).json({ error: "Please enter a valid email address." });
+    }
+
+    const dateError = validateDates(b.checkIn, b.checkOut, { allowPast: staff });
+    if (dateError) return res.status(400).json({ error: dateError });
+
+    const guestsCount = b.guestsCount == null ? 1 : Number(b.guestsCount);
+    if (!Number.isInteger(guestsCount) || guestsCount < 1) {
+      return res.status(400).json({ error: "Number of guests must be at least 1." });
+    }
+    const { data: roomType } = await req.db
+      .from("room_types")
+      .select("name, capacity")
+      .eq("id", b.roomTypeId)
+      .eq("is_active", true)
+      .maybeSingle();
+    if (!roomType) return res.status(400).json({ error: "That room type doesn't exist." });
+    if (guestsCount > roomType.capacity) {
+      return res.status(400).json({
+        error: `${roomType.name} sleeps at most ${roomType.capacity} guest${roomType.capacity === 1 ? "" : "s"}.`,
+      });
+    }
+
+    b.guestName = guestName;
+    b.guestEmail = guestEmail || null;
+    b.guestsCount = guestsCount;
     const { data, error } = await req.db.rpc("create_booking", {
       p_room_type_id: b.roomTypeId,
       p_check_in: b.checkIn,
@@ -80,7 +134,9 @@ router.post("/", async (req, res, next) => {
       if (isServerless) await withTimeout(send, EMAIL_TIMEOUT_MS, ref);
     }
 
-    res.status(201).json(data);
+    // Tell the UI whether a confirmation email was actually dispatched,
+    // so it never claims "email sent" when SMTP isn't configured.
+    res.status(201).json({ ...data, email_sent: Boolean(b.guestEmail && emailEnabled) });
   } catch (e) {
     next(e);
   }
