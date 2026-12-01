@@ -24,13 +24,18 @@ export interface Room {
 
 export interface Booking {
   id: string;
+  booking_code?: string;
   room_id: string;
   guest_id: string;
   check_in: string;
   check_out: string;
   status: string;
   source: string;
-  total_price: number;
+  total_price: number | string;
+  guests_count?: number;
+  special_requests?: string | null;
+  created_at?: string;
+  updated_at?: string;
   rooms?: { room_number: string; room_types?: { name: string } };
   guests?: { full_name: string; email?: string; phone?: string };
 }
@@ -86,6 +91,7 @@ export const hotelService = {
 
   // Bookings
   getBookings: () => apiClient.get<Booking[]>('/bookings'),
+  getBooking: (id: string) => apiClient.get<Booking>(`/bookings/${id}`),
   getCalendar: (from: string, to: string) =>
     apiClient.get<Booking[]>('/bookings/calendar', { params: { from, to } }),
   createBooking: (data: NewBookingPayload) => apiClient.post<Booking>('/bookings', data),

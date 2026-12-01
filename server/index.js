@@ -11,8 +11,12 @@
 // =====================================================================
 
 // On Vercel there is no .env file — config comes from the dashboard.
-// dotenv silently no-ops when the file is missing, so this is safe.
-require("dotenv").config({ path: require("path").join(__dirname, ".env") });
+// dotenv silently no-ops when a file is missing, so this is safe.
+// server/.env wins; a repository-root .env (the frontend team's local
+// setup) only fills in anything server/.env doesn't set.
+const path = require("path");
+require("dotenv").config({ path: path.join(__dirname, ".env") });
+require("dotenv").config({ path: path.join(__dirname, "..", ".env") });
 
 const express = require("express");
 const cors = require("cors");

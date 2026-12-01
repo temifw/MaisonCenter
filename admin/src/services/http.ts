@@ -27,6 +27,7 @@ apiClient.interceptors.response.use(
     const isLoginCall = error.config?.url?.includes('/auth/login');
     if (error.response?.status === 401 && !isLoginCall) {
       localStorage.removeItem('authToken');
+      localStorage.removeItem('authUser');
       window.location.href = '/admin/sign-in';
     }
     return Promise.reject(error);

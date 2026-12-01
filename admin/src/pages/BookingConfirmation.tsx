@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import AdminLayout from '../components/AdminLayout'
 
 const BookingConfirmation = () => {
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -87,56 +88,12 @@ const BookingConfirmation = () => {
   }, [])
 
   return (
-    <div className="bg-background font-body-md text-on-background min-h-screen">
+    <AdminLayout activeSection="calendar">
       <canvas
         className="fixed top-0 left-0 w-full h-full pointer-events-none z-[60]"
         ref={canvasRef}
       />
-      {/* SideNavBar */}
-      <nav className="fixed left-0 top-0 h-full flex flex-col z-50 bg-white border-r border-slate-200 shadow-sm w-64">
-        <div className="p-lg flex flex-col gap-2">
-          <div className="flex items-center gap-3 px-4 py-2">
-            <div className="w-10 h-10 bg-primary-container rounded-lg flex items-center justify-center text-white">
-              <span className="material-symbols-outlined">apartment</span>
-            </div>
-            <div>
-              <h2 className="font-extrabold tracking-tight text-[#102A43] text-lg">Maison Center</h2>
-              <p className="text-[10px] text-slate-500 uppercase tracking-widest font-bold">Corporate Admin</p>
-            </div>
-          </div>
-        </div>
-        <div className="mt-6 flex flex-col gap-1 px-2">
-          <a className="text-slate-600 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 transition-all rounded-lg" href="/admin/dashboard">
-            <span className="material-symbols-outlined">dashboard</span>
-            <span className="font-manrope text-sm font-medium">Dashboard</span>
-          </a>
-          <a className="text-slate-600 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 transition-all rounded-lg" href="/admin/rooms">
-            <span className="material-symbols-outlined">bed</span>
-            <span className="font-manrope text-sm font-medium">Room Management</span>
-          </a>
-          <a className="bg-blue-50 text-blue-700 border-r-4 border-blue-700 px-4 py-3 flex items-center gap-3 font-manrope text-sm font-medium" href="/admin/calendar">
-            <span className="material-symbols-outlined">calendar_month</span>
-            <span className="font-manrope text-sm font-medium">Booking Calendar</span>
-          </a>
-          <a className="text-slate-600 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 transition-all rounded-lg" href="/admin/guests">
-            <span className="material-symbols-outlined">group</span>
-            <span className="font-manrope text-sm font-medium">Guest Directory</span>
-          </a>
-        </div>
-        <div className="mt-auto border-t border-slate-100 p-2">
-          <a className="text-slate-600 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 transition-all rounded-lg" href="#support">
-            <span className="material-symbols-outlined">contact_support</span>
-            <span className="font-manrope text-sm font-medium">Support</span>
-          </a>
-          <a className="text-slate-600 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 transition-all rounded-lg" href="/admin/sign-in">
-            <span className="material-symbols-outlined">logout</span>
-            <span className="font-manrope text-sm font-medium">Sign Out</span>
-          </a>
-        </div>
-      </nav>
-
-      {/* Main Content Area */}
-      <main className="ml-64 p-margin">
+      <main className="w-full">
         <div className="max-w-5xl mx-auto">
           {/* 1. Confirmation Header */}
           <div className="flex flex-col items-center text-center mb-xl">
@@ -282,7 +239,7 @@ const BookingConfirmation = () => {
           </div>
         </div>
       </main>
-    </div>
+    </AdminLayout>
   )
 }
 

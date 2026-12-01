@@ -63,6 +63,30 @@ body {
   margin: 0;
 }
 
+@keyframes refresh-icon-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@keyframes refresh-icon-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.admin-refresh-button.is-refreshing .material-symbols-outlined,
+.dashboard-icon-button.is-refreshing .material-symbols-outlined {
+  animation: refresh-icon-spin 700ms linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-refresh-button.is-refreshing .material-symbols-outlined,
+  .dashboard-icon-button.is-refreshing .material-symbols-outlined {
+    animation: refresh-icon-pulse 1400ms ease-in-out infinite;
+  }
+}
+
 h1,
 h2 {
   font-family: var(--heading);

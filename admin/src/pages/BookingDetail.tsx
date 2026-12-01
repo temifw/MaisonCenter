@@ -1,0 +1,218 @@
+import { useEffect, useState } from 'react';
+import AdminLayout from '../components/AdminLayout';
+import { hotelService, type Booking } from '../services/hotelService';
+import { apiErrorMessage } from '../services/http';
+import './BookingDetail.css';
+
+const formatDate = (value?: string) => {
+  if (!value) return '—';
+  const [year, month, day] = value.slice(0, 10).split('-').map(Number);
+  return new Date(year, month - 1, day).toLocaleDateString(undefined, {
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+  });
+};
+
+const formatDateTime = (value?: string) => {
+  if (!value) return '—';
+  return new Date(value).toLocaleString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+};
+
+const formatLabel = (value?: string) => value
+  ? value.replace(/_/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase())
+  : '—';
+
+const BookingDetail = () => {
+  const bookingId = new URLSearchParams(window.location.search).get('id');
+  const [booking, setBooking] = useState<Booking | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let isCurrent = true;
+    if (!bookingId) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional: show loading/reset state when the request inputs change
+      setError('This page needs a booking reference. Return to the calendar and select a booking.');
+      setLoading(false);
+      return () => { isCurrent = false; };
+    }
+
+    setLoading(true);
+    setError(null);
+    hotelService.getBooking(bookingId)
+      .then((response) => {
+        if (isCurrent) setBooking(response.data);
+      })
+      .catch((requestError) => {
+        if (isCurrent) {
+          setError(apiErrorMessage(requestError, 'Booking details could not be loaded.'));
+        }
+      })
+      .finally(() => {
+        if (isCurrent) setLoading(false);
+      });
+
+    return () => { isCurrent = false; };
+  }, [bookingId]);
+
+  const nights = booking
+    ? Math.max(0, Math.round((new Date(`${booking.check_out}T00:00:00`).getTime() - new Date(`${booking.check_in}T00:00:00`).getTime()) / 86_400_000))
+    : 0;
+  const statusClass = booking?.status.toLowerCase().replace(/[^a-z0-9_-]/g, '') || 'unknown';
+
+  return (
+    <AdminLayout activeSection="calendar">
+      <main className="booking-detail-page">
+        <a className="booking-detail-back" href="/admin/calendar">
+          <span className="material-symbols-outlined" aria-hidden="true">arrow_back</span>
+          Back to calendar
+        </a>
+
+        <section className="booking-detail-heading">
+          <div>
+            <p className="booking-detail-eyebrow">PROPERTY OPERATIONS</p>
+            <h1>Booking details</h1>
+            <p>Review the stay, guest, and reservation information.</p>
+          </div>
+          {booking && (
+            <span className={`booking-detail-status booking-detail-status--${statusClass}`}>
+              {formatLabel(booking.status)}
+            </span>
+          )}
+        </section>
+
+        {loading && (
+          <div className="booking-detail-state" role="status" aria-live="polite">
+            <span className="material-symbols-outlined" aria-hidden="true">hourglass_top</span>
+            Loading booking details…
+          </div>
+        )}
+
+        {!loading && error && (
+          <div className="booking-detail-state booking-detail-state--error" role="alert">
+            <span className="material-symbols-outlined" aria-hidden="true">event_busy</span>
+            <strong>{error}</strong>
+            <a href="/admin/calendar">Return to calendar</a>
+          </div>
+        )}
+
+        {!loading && booking && (
+          <div className="booking-detail-grid">
+            <div className="booking-detail-main">
+              <section className="booking-detail-card">
+                <div className="booking-detail-card-heading">
+                  <span className="material-symbols-outlined" aria-hidden="true">king_bed</span>
+                  <div>
+                    <h2>Stay details</h2>
+                    <p>{booking.rooms?.room_types?.name || 'Room reservation'}</p>
+                  </div>
+                </div>
+                <div className="booking-detail-fields">
+                  <div className="booking-detail-field">
+                    <span className="booking-detail-label">Check-in</span>
+                    <strong className="booking-detail-value">{formatDate(booking.check_in)}</strong>
+                    <span className="booking-detail-hint">From 3:00 PM</span>
+                  </div>
+                  <div className="booking-detail-field">
+                    <span className="booking-detail-label">Check-out</span>
+                    <strong className="booking-detail-value">{formatDate(booking.check_out)}</strong>
+                    <span className="booking-detail-hint">By 11:00 AM</span>
+                  </div>
+                  <div className="booking-detail-field">
+                    <span className="booking-detail-label">Room</span>
+                    <strong className="booking-detail-value">{booking.rooms?.room_number || 'Unassigned'}</strong>
+                  </div>
+                  <div className="booking-detail-field">
+                    <span className="booking-detail-label">Guests and nights</span>
+                    <strong className="booking-detail-value">
+                      {booking.guests_count ?? '—'} guest{booking.guests_count === 1 ? '' : 's'} · {nights} night{nights === 1 ? '' : 's'}
+                    </strong>
+                  </div>
+                </div>
+              </section>
+
+              <section className="booking-detail-card">
+                <div className="booking-detail-card-heading">
+                  <span className="material-symbols-outlined" aria-hidden="true">person</span>
+                  <div>
+                    <h2>Guest information</h2>
+                    <p>Primary guest for this reservation</p>
+                  </div>
+                </div>
+                <div className="booking-detail-fields">
+                  <div className="booking-detail-field">
+                    <span className="booking-detail-label">Full name</span>
+                    <strong className="booking-detail-value">{booking.guests?.full_name || 'Guest name unavailable'}</strong>
+                  </div>
+                  <div className="booking-detail-field">
+                    <span className="booking-detail-label">Email address</span>
+                    <strong className="booking-detail-value">{booking.guests?.email || '—'}</strong>
+                  </div>
+                  <div className="booking-detail-field">
+                    <span className="booking-detail-label">Phone number</span>
+                    <strong className="booking-detail-value">{booking.guests?.phone || '—'}</strong>
+                  </div>
+                </div>
+              </section>
+
+              <section className="booking-detail-card">
+                <div className="booking-detail-card-heading">
+                  <span className="material-symbols-outlined" aria-hidden="true">edit_note</span>
+                  <div>
+                    <h2>Special requests</h2>
+                    <p>Notes shared for the stay</p>
+                  </div>
+                </div>
+                <p className="booking-detail-requests">
+                  {booking.special_requests?.trim() || 'No special requests were added.'}
+                </p>
+              </section>
+            </div>
+
+            <aside className="booking-detail-aside">
+              <section className="booking-detail-card booking-detail-total-card">
+                <p className="booking-detail-label">Total booking value</p>
+                <strong className="booking-detail-total">
+                  ${Number(booking.total_price || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </strong>
+                <div className="booking-detail-separator" />
+                <dl className="booking-detail-meta">
+                  <div>
+                    <dt>Booking reference</dt>
+                    <dd>{booking.booking_code || booking.id}</dd>
+                  </div>
+                  <div>
+                    <dt>Status</dt>
+                    <dd>{formatLabel(booking.status)}</dd>
+                  </div>
+                  <div>
+                    <dt>Source</dt>
+                    <dd>{formatLabel(booking.source)}</dd>
+                  </div>
+                  <div>
+                    <dt>Created</dt>
+                    <dd>{formatDateTime(booking.created_at)}</dd>
+                  </div>
+                </dl>
+              </section>
+
+              <a className="booking-detail-calendar-action" href="/admin/calendar">
+                <span className="material-symbols-outlined" aria-hidden="true">calendar_month</span>
+                Return to calendar
+              </a>
+            </aside>
+          </div>
+        )}
+      </main>
+    </AdminLayout>
+  );
+};
+
+export default BookingDetail;

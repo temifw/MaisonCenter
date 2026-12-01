@@ -211,6 +211,22 @@ router.get("/", requireAuth, async (req, res, next) => {
   }
 });
 
+// GET /api/bookings/:id  -> one booking, for the staff Booking Detail page
+router.get("/:id", requireStaff, async (req, res, next) => {
+  try {
+    const { data, error } = await req.db
+      .from("bookings")
+      .select("*, rooms(room_number, room_types(name)), guests(full_name, email, phone)")
+      .eq("id", req.params.id)
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) return res.status(404).json({ error: "Booking not found." });
+    res.json(data);
+  } catch (e) {
+    next(e);
+  }
+});
+
 // POST /api/bookings/:id/cancel  -> cancel (owner or staff; enforced in RPC)
 router.post("/:id/cancel", requireAuth, async (req, res, next) => {
   try {

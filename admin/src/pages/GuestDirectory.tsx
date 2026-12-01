@@ -1,254 +1,279 @@
-import React, { useEffect, useState } from 'react';
-import { hotelService, type Guest } from '../services/hotelService';
+import { useEffect, useRef, useState } from 'react';
+import AdminLayout from '../components/AdminLayout';
+import { hotelService, type Booking, type Guest } from '../services/hotelService';
+import './GuestDirectory.css';
 
-const GuestDirectory: React.FC = () => {
+const formatDate = (value?: string) => {
+  if (!value) return '—';
+  const [year, month, day] = value.slice(0, 10).split('-').map(Number);
+  return new Date(year, month - 1, day).toLocaleDateString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
+};
+
+const csvCell = (value: string) => {
+  // Spreadsheet formula-injection guard: if the first visible character
+  // (ignoring leading control chars/spaces) starts a formula, prefix '.
+  const firstVisible = Array.from(value).find((ch) => ch.charCodeAt(0) > 0x20);
+  const safeValue = firstVisible && '=+-@'.includes(firstVisible) ? `'${value}` : value;
+  return `"${safeValue.replace(/"/g, '""')}"`;
+};
+
+const GuestDirectory = () => {
   const [guests, setGuests] = useState<Guest[]>([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [selectedGuest, setSelectedGuest] = useState<Guest | null>(null);
+  const [guestBookings, setGuestBookings] = useState<Booking[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyError, setHistoryError] = useState(false);
+  const dialogRef = useRef<HTMLDialogElement>(null);
 
-  // Debounced search against GET /guests?search=
   useEffect(() => {
-    let active = true;
-    const t = setTimeout(() => {
-      setLoading(true);
+    let isCurrent = true;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional: show loading/reset state when the request inputs change
+    setLoading(true);
+    setLoadError(false);
+    const timer = window.setTimeout(() => {
       hotelService
-        .getGuests(search)
-        .then((res) => { if (active) setGuests(res.data); })
-        .catch(() => { if (active) setGuests([]); })
-        .finally(() => { if (active) setLoading(false); });
+        .getGuests(search.trim())
+        .then((response) => {
+          if (isCurrent) setGuests(response.data);
+        })
+        .catch(() => {
+          if (isCurrent) {
+            setGuests([]);
+            setLoadError(true);
+          }
+        })
+        .finally(() => {
+          if (isCurrent) setLoading(false);
+        });
     }, 250);
-    return () => { active = false; clearTimeout(t); };
-  }, [search]);
+
+    return () => {
+      isCurrent = false;
+      window.clearTimeout(timer);
+    };
+  }, [search, refreshKey]);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (selectedGuest && dialog && !dialog.open) dialog.showModal();
+    if (!selectedGuest && dialog?.open) dialog.close();
+  }, [selectedGuest]);
+
+  useEffect(() => {
+    if (!selectedGuest) return undefined;
+    let isCurrent = true;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional: show loading/reset state when the request inputs change
+    setHistoryLoading(true);
+    setHistoryError(false);
+    setGuestBookings([]);
+    hotelService
+      .getGuestBookings(selectedGuest.id)
+      .then((response) => {
+        if (isCurrent) setGuestBookings(response.data);
+      })
+      .catch(() => {
+        if (isCurrent) setHistoryError(true);
+      })
+      .finally(() => {
+        if (isCurrent) setHistoryLoading(false);
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [selectedGuest]);
+
+  const exportGuests = () => {
+    const rows = [
+      ['Name', 'Email', 'Phone', 'Added'],
+      ...guests.map((guest) => [guest.full_name, guest.email ?? '', guest.phone ?? '', guest.created_at ?? '']),
+    ];
+    const contents = `\uFEFF${rows.map((row) => row.map(csvCell).join(',')).join('\r\n')}`;
+    const url = URL.createObjectURL(new Blob([contents], { type: 'text/csv;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `guest-directory-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 0);
+  };
+
+  const visibleLabel = loading
+    ? 'Searching guests…'
+    : `${guests.length.toLocaleString()} matching guest${guests.length === 1 ? '' : 's'}`;
 
   return (
-    <div className="bg-surface text-on-surface min-h-screen flex">
-      {/* SideNavBar */}
-      <aside className="fixed left-0 top-0 h-full flex flex-col z-50 bg-white dark:bg-slate-950 w-64 border-r border-slate-200 dark:border-slate-800 shadow-sm font-manrope text-sm font-medium">
-        <div className="px-6 py-8 flex flex-col gap-2">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-primary-container flex items-center justify-center">
-              <span className="material-symbols-outlined text-white" style={{ fontVariationSettings: "'FILL' 1" }}>bed</span>
-            </div>
-            <div>
-              <h1 className="font-extrabold tracking-tight text-[#102A43] dark:text-white text-lg">Maison Center</h1>
-              <p className="text-xs text-slate-500">Corporate Admin</p>
-            </div>
+    <AdminLayout
+      activeSection="guests"
+      topbarActions={(
+        <button
+          className={`admin-refresh-button${loading ? ' is-refreshing' : ''}`}
+          onClick={() => {
+            setLoading(true);
+            setRefreshKey((key) => key + 1);
+          }}
+          type="button"
+          aria-label={loading ? 'Loading guests' : 'Refresh guests'}
+          title={loading ? 'Loading guests' : 'Refresh guests'}
+          aria-busy={loading}
+          disabled={loading}
+        >
+          <span className="material-symbols-outlined" aria-hidden="true">refresh</span>
+        </button>
+      )}
+    >
+      <main className="guests-page">
+        <section className="guests-page-heading">
+          <div>
+            <p className="guests-eyebrow">PROPERTY OPERATIONS</p>
+            <h1>Guest directory</h1>
+            <p>Search guest contact details and review their booking history.</p>
           </div>
-        </div>
-        <nav className="flex-1 px-4 space-y-1">
-          <a className="text-slate-600 dark:text-slate-400 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all scale-98 active:scale-95 duration-200" href="/admin/dashboard">
-            <span className="material-symbols-outlined">dashboard</span>
-            Dashboard
+          <a className="guests-primary-action" href="/admin/new-booking">
+            <span className="material-symbols-outlined" aria-hidden="true">add</span>
+            Create booking
           </a>
-          <a className="text-slate-600 dark:text-slate-400 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all scale-98 active:scale-95 duration-200" href="/admin/rooms">
-            <span className="material-symbols-outlined">bed</span>
-            Room Management
-          </a>
-          <a className="text-slate-600 dark:text-slate-400 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all scale-98 active:scale-95 duration-200" href="/admin/calendar">
-            <span className="material-symbols-outlined">calendar_month</span>
-            Booking Calendar
-          </a>
-          <a className="bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 border-r-4 border-blue-700 px-4 py-3 flex items-center gap-3 scale-98 active:scale-95 duration-200" href="/admin/guests">
-            <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>group</span>
-            Guest Directory
-          </a>
-        </nav>
-        <div className="mt-auto p-4 border-t border-slate-200 dark:border-slate-800">
-          <a className="text-slate-600 dark:text-slate-400 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all" href="#support">
-            <span className="material-symbols-outlined">contact_support</span>
-            Support
-          </a>
-          <a className="text-slate-600 dark:text-slate-400 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all" href="/admin/sign-in">
-            <span className="material-symbols-outlined">logout</span>
-            Sign Out
-          </a>
-        </div>
-      </aside>
+        </section>
 
-      <div className="ml-64 flex flex-col min-h-screen w-full">
-        {/* TopNavBar */}
-        <header className="sticky top-0 z-40 flex items-center justify-between px-6 py-2 w-full bg-white dark:bg-slate-950 text-[#102A43] dark:text-slate-100 font-manrope antialiased border-b border-slate-200 dark:border-slate-800 shadow-sm">
-          <div className="flex items-center gap-4 flex-1">
-            <div className="relative w-full max-w-md">
-              <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-lg">search</span>
-              <input className="w-full bg-surface-container-low border-none rounded-full py-2 pl-10 pr-4 text-body-md focus:ring-2 focus:ring-blue-700/20" placeholder="Search guests by name, email, or phone..." type="text" value={search} onChange={(e) => setSearch(e.target.value)} />
-            </div>
+        {loadError && (
+          <div className="guests-notice" role="status">
+            <span className="material-symbols-outlined" aria-hidden="true">wifi_off</span>
+            <span>Guest records could not be loaded. Try searching again.</span>
+            <button onClick={() => setRefreshKey((key) => key + 1)} type="button">Retry</button>
           </div>
-          <div className="flex items-center gap-4">
-            <button className="p-2 rounded-full hover:bg-slate-50 dark:hover:bg-slate-900 transition-colors opacity-80 duration-150">
-              <span className="material-symbols-outlined">notifications</span>
-            </button>
-            <button className="p-2 rounded-full hover:bg-slate-50 dark:hover:bg-slate-900 transition-colors opacity-80 duration-150">
-              <span className="material-symbols-outlined">help</span>
-            </button>
-            <button className="p-2 rounded-full hover:bg-slate-50 dark:hover:bg-slate-900 transition-colors opacity-80 duration-150 border border-slate-100 dark:border-slate-800">
-              <span className="material-symbols-outlined">settings</span>
-            </button>
-            <div className="h-8 w-px bg-slate-200 dark:bg-slate-800 mx-1"></div>
-            <div className="flex items-center gap-3 pl-2">
-              <div className="text-right hidden sm:block">
-                <p className="text-sm font-bold text-[#102A43] dark:text-white">Admin User</p>
-                <p className="text-xs text-slate-500">Property Manager</p>
-              </div>
-              <img alt="Administrator Profile Avatar" className="w-10 h-10 rounded-full border-2 border-white shadow-sm" data-alt="A professional headshot of a corporate property manager in a well-lit modern office environment. The subject is wearing a crisp navy suit and has a friendly, confident expression. The lighting is soft and professional, creating a high-end business aesthetic. The background is slightly blurred, showing a clean glass-partitioned workspace with corporate blue accents." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCw-qnRCH048fkU1kJWLGfv8VVjsAvPjA3OtXCPsGkQhqHDVcHQW-q9r4kmv1lK-budmm5fBQu0e_iK22nijuWE3ssY1h6Db385IkqO3OklwpkRQO8dl8GV_NVRlsad8IjFG0m8r__Q1ULQn43AWdl6kxulSe3uxo21jijjhQ5iDnoVrpwOxQgNGOx-2eaqOwa0icaq0ckD5MCeMDKQChlxajdG_ppjD-C-P_TdzufHyBKzSPEWPAkzimajjV-5r5_KPAHonpG0cxo" />
-            </div>
-          </div>
-        </header>
+        )}
 
-        {/* Main Content */}
-        <main className="p-8 w-full">
-          <div className="mb-8 flex items-center justify-between">
-            <div>
-              <h2 className="font-h1 text-h1 text-primary">Guest Directory</h2>
-              <p className="text-body-md text-secondary mt-1">Manage guest information and loyalty history across all properties.</p>
-            </div>
-            <div className="flex gap-3">
-              <button className="flex items-center gap-2 px-4 py-2 bg-white border border-outline-variant text-primary rounded-lg font-data-tabular hover:bg-surface-container transition-all shadow-sm">
-                <span className="material-symbols-outlined text-[20px]">download</span>
-                Export List
-              </button>
-              <button className="flex items-center gap-2 px-6 py-2 bg-primary text-on-primary rounded-lg font-data-tabular hover:bg-primary-container transition-all shadow-md">
-                <span className="material-symbols-outlined text-[20px]">person_add</span>
-                Add New Guest
+        <section className="guests-directory-panel">
+          <div className="guests-directory-toolbar">
+            <label className="guests-search">
+              <span className="material-symbols-outlined" aria-hidden="true">search</span>
+              <input
+                aria-label="Search guests by name, email, or phone"
+                placeholder="Search name, email, or phone"
+                type="search"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+              />
+              {search && (
+                <button onClick={() => setSearch('')} type="button" aria-label="Clear guest search">
+                  <span className="material-symbols-outlined" aria-hidden="true">close</span>
+                </button>
+              )}
+            </label>
+            <div className="guests-directory-actions">
+              <span className="guests-result-count" aria-live="polite">{visibleLabel}</span>
+              <button className="guests-export-button" onClick={exportGuests} type="button" disabled={loading || loadError || guests.length === 0}>
+                <span className="material-symbols-outlined" aria-hidden="true">download</span>
+                Export CSV
               </button>
             </div>
           </div>
 
-          {/* Bento Filter Section */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-gutter mb-8">
-            <div className="bg-white p-6 rounded-xl shadow-sm border border-surface-container-high flex flex-col gap-2">
-              <span className="text-label-bold text-secondary-fixed-variant uppercase tracking-widest">Total Guests</span>
-              <div className="flex items-end justify-between">
-                <span className="text-h1 font-h1 text-primary">{loading ? '—' : guests.length.toLocaleString()}</span>
-                <span className="text-body-sm text-secondary font-medium">In directory</span>
-              </div>
-            </div>
-            <div className="bg-white p-6 rounded-xl shadow-sm border border-surface-container-high flex flex-col gap-2">
-              <span className="text-label-bold text-secondary-fixed-variant uppercase tracking-widest">Active Bookings</span>
-              <div className="flex items-end justify-between">
-                <span className="text-h1 font-h1 text-primary">156</span>
-                <span className="text-body-sm text-secondary">Currently In</span>
-              </div>
-            </div>
-            <div className="bg-white p-6 rounded-xl shadow-sm border border-surface-container-high flex flex-col gap-2">
-              <span className="text-label-bold text-secondary-fixed-variant uppercase tracking-widest">Repeat Customers</span>
-              <div className="flex items-end justify-between">
-                <span className="text-h1 font-h1 text-primary">42%</span>
-                <span className="text-body-sm text-blue-600 font-bold">Loyalty Level</span>
-              </div>
-            </div>
-            <div className="bg-white p-6 rounded-xl shadow-sm border border-surface-container-high flex flex-col gap-2">
-              <span className="text-label-bold text-secondary-fixed-variant uppercase tracking-widest">Avg. Spend</span>
-              <div className="flex items-end justify-between">
-                <span className="text-h1 font-h1 text-primary">$1,240</span>
-                <span className="text-body-sm text-secondary">Per Guest</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Data Table Card */}
-          <div className="bg-white rounded-xl shadow-sm border border-surface-container-high overflow-hidden">
-            <div className="px-6 py-4 border-b border-surface-container-high flex items-center justify-between bg-surface-container-lowest">
-              <div className="flex items-center gap-4">
-                <span className="text-label-bold text-primary">Filter By:</span>
-                <div className="flex gap-2">
-                  <span className="px-3 py-1 bg-secondary-container text-on-secondary-container rounded-full text-body-sm font-bold flex items-center gap-1">
-                    Status: All <span className="material-symbols-outlined text-sm">close</span>
-                  </span>
-                  <span className="px-3 py-1 bg-surface-container text-secondary rounded-full text-body-sm hover:bg-surface-container-high cursor-pointer">
-                    Tier: VIP
-                  </span>
-                </div>
-              </div>
-              <div className="text-body-sm text-secondary">
-                {loading ? 'Loading…' : `Showing ${guests.length} guest${guests.length === 1 ? '' : 's'}`}
-              </div>
-            </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="bg-surface-container-low border-b border-surface-container-high">
-                    <th className="px-6 py-4 font-label-bold text-secondary uppercase tracking-wider text-[11px]">Guest Name</th>
-                    <th className="px-6 py-4 font-label-bold text-secondary uppercase tracking-wider text-[11px]">Contact Details</th>
-                    <th className="px-6 py-4 font-label-bold text-secondary uppercase tracking-wider text-[11px]">Status</th>
-                    <th className="px-6 py-4 font-label-bold text-secondary uppercase tracking-wider text-[11px]">Last Stay</th>
-                    <th className="px-6 py-4 font-label-bold text-secondary uppercase tracking-wider text-[11px]">Total Spend</th>
-                    <th className="px-6 py-4 font-label-bold text-secondary uppercase tracking-wider text-[11px] text-right">Actions</th>
+          <div className="guests-table-wrap">
+            <table className="guests-table">
+              <thead>
+                <tr>
+                  <th scope="col">Guest</th>
+                  <th scope="col">Email</th>
+                  <th scope="col">Phone</th>
+                  <th scope="col">Added</th>
+                  <th scope="col"><span className="guests-sr-only">Booking history</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {loading && <tr><td className="guests-table-message" colSpan={5}>Loading guest records…</td></tr>}
+                {!loading && guests.length === 0 && (
+                  <tr>
+                    <td className="guests-table-message" colSpan={5}>
+                      <span className="material-symbols-outlined" aria-hidden="true">person_search</span>
+                      <strong>{loadError ? 'Guest directory unavailable' : search ? 'No guests match your search' : 'No guest records yet'}</strong>
+                      <small>{loadError ? 'Try again in a moment.' : search ? 'Try a different name, email, or phone number.' : 'Guests appear here when a booking is created.'}</small>
+                    </td>
                   </tr>
-                </thead>
-                <tbody className="divide-y divide-surface-container">
-                  {loading && (
-                    <tr><td className="px-6 py-8 text-center text-secondary" colSpan={6}>Loading guests…</td></tr>
-                  )}
-                  {!loading && guests.length === 0 && (
-                    <tr><td className="px-6 py-8 text-center text-secondary" colSpan={6}>No guests found.</td></tr>
-                  )}
-                  {!loading && guests.map((guest) => {
-                    const initials = guest.full_name
-                      .split(' ')
-                      .map((p) => p[0])
-                      .slice(0, 2)
-                      .join('')
-                      .toUpperCase();
-                    return (
-                      <tr className="hover:bg-blue-50/30 transition-colors group" key={guest.id}>
-                        <td className="px-6 py-4">
-                          <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center font-bold text-body-sm">
-                              {initials || '?'}
-                            </div>
-                            <div>
-                              <p className="font-data-tabular text-primary font-bold">{guest.full_name}</p>
-                              <p className="text-body-sm text-secondary">Guest</p>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="px-6 py-4">
-                          <div className="flex flex-col">
-                            <span className="text-body-md text-primary">{guest.email || '—'}</span>
-                            <span className="text-body-sm text-secondary">{guest.phone || '—'}</span>
-                          </div>
-                        </td>
-                        <td className="px-6 py-4">
-                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-green-100 text-green-800">
-                            Active
-                          </span>
-                        </td>
-                        <td className="px-6 py-4 text-body-md text-secondary">
-                          {guest.created_at ? new Date(guest.created_at).toLocaleDateString() : '—'}
-                        </td>
-                        <td className="px-6 py-4 font-data-tabular text-primary font-bold">—</td>
-                        <td className="px-6 py-4 text-right">
-                          <button className="px-4 py-1.5 text-blue-700 border border-blue-700 rounded-lg text-body-sm font-bold hover:bg-blue-700 hover:text-white transition-all">
-                            View Profile
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-            
-            <div className="px-6 py-4 border-t border-surface-container-high bg-surface-container-lowest flex items-center justify-between">
-              <button className="px-4 py-2 text-body-sm font-bold text-secondary hover:text-primary transition-colors flex items-center gap-1 disabled:opacity-50" disabled>
-                <span className="material-symbols-outlined text-[18px]">chevron_left</span> Previous
-              </button>
-              <div className="flex gap-1">
-                <button className="w-8 h-8 rounded-lg bg-primary text-on-primary text-body-sm font-bold">1</button>
-                <button className="w-8 h-8 rounded-lg hover:bg-surface-container text-body-sm font-bold">2</button>
-                <button className="w-8 h-8 rounded-lg hover:bg-surface-container text-body-sm font-bold">3</button>
-                <span className="px-2 self-center">...</span>
-                <button className="w-8 h-8 rounded-lg hover:bg-surface-container text-body-sm font-bold">284</button>
-              </div>
-              <button className="px-4 py-2 text-body-sm font-bold text-secondary hover:text-primary transition-colors flex items-center gap-1">
-                Next <span className="material-symbols-outlined text-[18px]">chevron_right</span>
-              </button>
-            </div>
+                )}
+                {!loading && guests.map((guest) => {
+                  const initials = guest.full_name.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase();
+                  return (
+                    <tr key={guest.id}>
+                      <td>
+                        <div className="guests-name-cell">
+                          <span className="guests-avatar" aria-hidden="true">{initials || '?'}</span>
+                          <strong>{guest.full_name}</strong>
+                        </div>
+                      </td>
+                      <td>{guest.email ? <a className="guests-contact-link" href={`mailto:${guest.email}`}>{guest.email}</a> : <span className="guests-unavailable">—</span>}</td>
+                      <td>{guest.phone ? <a className="guests-contact-link" href={`tel:${guest.phone}`}>{guest.phone}</a> : <span className="guests-unavailable">—</span>}</td>
+                      <td className="guests-added-date">{formatDate(guest.created_at)}</td>
+                      <td className="guests-row-action-cell">
+                        <button className="guests-history-button" onClick={() => setSelectedGuest(guest)} type="button">
+                          Booking history
+                          <span className="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
-        </main>
-      </div>
-    </div>
+        </section>
+
+        <dialog
+          className="guests-history-dialog"
+          ref={dialogRef}
+          aria-labelledby="guest-history-title"
+          onClose={() => setSelectedGuest(null)}
+          onClick={(event) => {
+            if (event.target === event.currentTarget) event.currentTarget.close();
+          }}
+        >
+          {selectedGuest && (
+            <>
+              <div className="guests-dialog-heading">
+                <div>
+                  <p className="guests-eyebrow">GUEST PROFILE</p>
+                  <h2 id="guest-history-title">{selectedGuest.full_name}</h2>
+                </div>
+                <button className="guests-dialog-close" onClick={() => dialogRef.current?.close()} type="button" aria-label="Close guest history">
+                  <span className="material-symbols-outlined" aria-hidden="true">close</span>
+                </button>
+              </div>
+              <div className="guests-dialog-contact">
+                {selectedGuest.email && <a href={`mailto:${selectedGuest.email}`}><span className="material-symbols-outlined" aria-hidden="true">mail</span>{selectedGuest.email}</a>}
+                {selectedGuest.phone && <a href={`tel:${selectedGuest.phone}`}><span className="material-symbols-outlined" aria-hidden="true">call</span>{selectedGuest.phone}</a>}
+                <span><span className="material-symbols-outlined" aria-hidden="true">person_add</span>Added {formatDate(selectedGuest.created_at)}</span>
+              </div>
+              <div className="guests-dialog-section-heading">
+                <h3>Booking history</h3>
+                {!historyLoading && !historyError && <span>{guestBookings.length} stay{guestBookings.length === 1 ? '' : 's'}</span>}
+              </div>
+              <div className="guests-history-list" aria-busy={historyLoading}>
+                {historyLoading && <p className="guests-history-message">Loading booking history…</p>}
+                {historyError && <p className="guests-history-message">Booking history is unavailable right now.</p>}
+                {!historyLoading && !historyError && guestBookings.length === 0 && <p className="guests-history-message">No bookings found for this guest.</p>}
+                {!historyLoading && !historyError && guestBookings.map((booking) => (
+                  <article className="guests-history-item" key={booking.id}>
+                    <span className="guests-history-room material-symbols-outlined" aria-hidden="true">king_bed</span>
+                    <div>
+                      <strong>Room {booking.rooms?.room_number ?? '—'} <span>{booking.rooms?.room_types?.name ?? ''}</span></strong>
+                      <small>{formatDate(booking.check_in)} – {formatDate(booking.check_out)}</small>
+                    </div>
+                    <span className={`guests-history-status guests-history-status--${booking.status}`}>{booking.status.replace(/_/g, ' ')}</span>
+                  </article>
+                ))}
+              </div>
+            </>
+          )}
+        </dialog>
+      </main>
+    </AdminLayout>
   );
 };
 

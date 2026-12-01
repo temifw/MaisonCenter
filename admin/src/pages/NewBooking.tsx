@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import AdminLayout from '../components/AdminLayout'
 import { hotelService, type RoomType } from '../services/hotelService'
 import { apiErrorMessage } from '../services/http'
 
@@ -60,73 +61,8 @@ const NewBooking = () => {
   }
 
   return (
-    <div className="bg-background text-on-background min-h-screen flex">
-      <aside className="fixed left-0 top-0 h-full flex flex-col z-50 bg-white dark:bg-slate-950 text-[#102A43] dark:text-slate-100 w-64 border-r border-slate-200 dark:border-slate-800 shadow-sm font-manrope text-sm font-medium">
-        <div className="p-6 flex flex-col gap-1">
-          <h1 className="font-extrabold tracking-tight text-[#102A43] dark:text-white text-xl">Maison Center</h1>
-          <p className="text-slate-500 text-xs">Corporate Admin</p>
-        </div>
-        <nav className="flex-1 px-2 space-y-1">
-          <a className="text-slate-600 dark:text-slate-400 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all scale-98 active:scale-95 duration-200" href="/admin/dashboard">
-            <span className="material-symbols-outlined" data-icon="dashboard">dashboard</span>
-            <span>Dashboard</span>
-          </a>
-          <a className="text-slate-600 dark:text-slate-400 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all scale-98 active:scale-95 duration-200" href="/admin/rooms">
-            <span className="material-symbols-outlined" data-icon="bed">bed</span>
-            <span>Room Management</span>
-          </a>
-          <a className="bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 border-r-4 border-blue-700 px-4 py-3 flex items-center gap-3 scale-98 active:scale-95 duration-200" href="/admin/calendar">
-            <span className="material-symbols-outlined" data-icon="calendar_month">calendar_month</span>
-            <span>Booking Calendar</span>
-          </a>
-          <a className="text-slate-600 dark:text-slate-400 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all scale-98 active:scale-95 duration-200" href="/admin/guests">
-            <span className="material-symbols-outlined" data-icon="group">group</span>
-            <span>Guest Directory</span>
-          </a>
-        </nav>
-        <div className="p-4 border-t border-slate-200 dark:border-slate-800 space-y-1">
-          <a className="text-slate-600 dark:text-slate-400 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all" href="#support">
-            <span className="material-symbols-outlined" data-icon="contact_support">contact_support</span>
-            <span>Support</span>
-          </a>
-          <a className="text-slate-600 dark:text-slate-400 px-4 py-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all" href="/admin/sign-in">
-            <span className="material-symbols-outlined" data-icon="logout">logout</span>
-            <span>Sign Out</span>
-          </a>
-        </div>
-      </aside>
-
-      <div className="flex-1 ml-64 flex flex-col">
-        <header className="sticky top-0 z-40 flex items-center justify-between px-6 py-2 w-full bg-white dark:bg-slate-950 text-[#102A43] dark:text-slate-100 font-manrope antialiased border-b border-slate-200 dark:border-slate-800 shadow-sm">
-          <div className="flex items-center gap-4 flex-1">
-            <div className="relative w-full max-w-md">
-              <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" data-icon="search">search</span>
-              <input className="w-full pl-10 pr-4 py-2 bg-slate-50 border-none rounded-lg text-sm focus:ring-2 focus:ring-blue-700/20" placeholder="Search bookings, rooms, guests..." type="text" />
-            </div>
-          </div>
-          <div className="flex items-center gap-3">
-            <button className="p-2 text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-900 transition-colors rounded-full relative" type="button">
-              <span className="material-symbols-outlined" data-icon="notifications">notifications</span>
-              <span className="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full border-2 border-white"></span>
-            </button>
-            <button className="p-2 text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-900 transition-colors rounded-full" type="button">
-              <span className="material-symbols-outlined" data-icon="help">help</span>
-            </button>
-            <button className="p-2 text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-900 transition-colors rounded-full" type="button">
-              <span className="material-symbols-outlined" data-icon="settings">settings</span>
-            </button>
-            <div className="h-8 w-px bg-slate-200 mx-2"></div>
-            <div className="flex items-center gap-3 pl-2">
-              <div className="text-right hidden sm:block">
-                <p className="text-xs font-bold">Admin User</p>
-                <p className="text-[10px] text-slate-500">Super Administrator</p>
-              </div>
-              <img alt="Administrator Profile Avatar" className="w-9 h-9 rounded-full object-cover border border-slate-200" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCFJj2wvSVn3VZj2dsd8o5nDarWxBzMRTzAo6ypotfNWUJ3sPZYOZqngHkFRfC5-Fn7QrKyGl_0LmgNN0sqFL9l8Id7qKLL_kI62OoFhkDTKwXA7aTbtKDRrcUEaaMvxxOxfYTgvzWmJXoE18XRIVxK32iHAlw6gSyP3AcekuVcR47kEk46_9LEVdMSjBxeSusYuFCy2s1dU9eqhaOIsK-qk2bhKeom1ihXggL_4yqdDjW8jULbRm9mz1q-LoUHpbAfcQraQVShPvM" />
-            </div>
-          </div>
-        </header>
-
-        <main className="p-margin w-full">
+    <AdminLayout activeSection="calendar">
+      <main className="w-full">
           <div className="flex items-center justify-between mb-8">
             <div>
               <h2 className="font-h1 text-h1 text-primary">New Room Reservation</h2>
@@ -308,9 +244,8 @@ const NewBooking = () => {
               </div>
             </aside>
           </form>
-        </main>
-      </div>
-    </div>
+      </main>
+    </AdminLayout>
   )
 }
 

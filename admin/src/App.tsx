@@ -1,6 +1,7 @@
 import './App.css'
 import BookingCalendar from './pages/BookingCalendar'
 import BookingConfirmation from './pages/BookingConfirmation'
+import BookingDetail from './pages/BookingDetail'
 import Dashboard from './pages/Dashboard'
 import GuestDirectory from './pages/GuestDirectory'
 import NewBooking from './pages/NewBooking'
@@ -25,6 +26,7 @@ function App() {
   if (path === '/dashboard') return protect(<Dashboard />)
   if (path === '/rooms') return protect(<RoomManagement />)
   if (path === '/calendar') return protect(<BookingCalendar />)
+  if (path === '/booking-detail') return protect(<BookingDetail />)
   if (path === '/guests') return protect(<GuestDirectory />)
   if (path === '/booking-confirmation') return protect(<BookingConfirmation />)
   if (path === '/new-booking') return protect(<NewBooking />)
