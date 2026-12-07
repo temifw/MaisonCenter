@@ -35,6 +35,23 @@ export interface BookingLookup {
   guest_name: string;
   room_number: string;
   room_type: string;
+  // Added in migration 008 (older databases simply omit them).
+  guest_phone?: string | null;
+  capacity?: number;
+  nightly_rate?: number;
+  /** True while the guest may still change or cancel online. */
+  can_manage?: boolean;
+  updated_at?: string;
+  /** Set by change/cancel: true when an email was dispatched. */
+  email_sent?: boolean;
+}
+
+export interface BookingChange {
+  checkIn: string;
+  checkOut: string;
+  guestsCount: number;
+  specialRequests?: string;
+  guestPhone?: string;
 }
 
 export interface NewBookingPayload {
@@ -56,4 +73,9 @@ export const hotelService = {
   // Public: find a reservation with the booking code + the email it was made with.
   lookupBooking: (code: string, email: string) =>
     apiClient.post<BookingLookup>('/bookings/lookup', { code, email }),
+  // Public, same code + email pair: change or cancel your own booking.
+  updateBooking: (code: string, email: string, change: BookingChange) =>
+    apiClient.patch<BookingLookup>('/bookings/manage', { code, email, ...change }),
+  cancelBooking: (code: string, email: string) =>
+    apiClient.post<BookingLookup>('/bookings/manage/cancel', { code, email }),
 };

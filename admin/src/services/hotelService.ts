@@ -29,6 +29,26 @@ export interface CancelBookingResult {
   email_sent: boolean;
 }
 
+export interface BookingUpdate {
+  checkIn: string;
+  checkOut: string;
+  guestsCount: number;
+  specialRequests?: string;
+  roomTypeId?: string;
+  /** A specific room; omit to keep the current room when it still fits. */
+  roomId?: string;
+  guestName?: string;
+  guestEmail?: string;
+  guestPhone?: string;
+  /** Email the guest the new details (default true). */
+  notifyGuest?: boolean;
+}
+
+export interface UpdateBookingResult {
+  booking: Booking;
+  email_sent: boolean;
+}
+
 export interface Booking {
   id: string;
   booking_code?: string;
@@ -43,7 +63,7 @@ export interface Booking {
   special_requests?: string | null;
   created_at?: string;
   updated_at?: string;
-  rooms?: { room_number: string; room_types?: { name: string } };
+  rooms?: { room_number: string; room_type_id?: string; room_types?: { name: string } };
   guests?: { full_name: string; email?: string; phone?: string };
 }
 
@@ -102,6 +122,8 @@ export const hotelService = {
   getCalendar: (from: string, to: string) =>
     apiClient.get<Booking[]>('/bookings/calendar', { params: { from, to } }),
   createBooking: (data: NewBookingPayload) => apiClient.post<Booking>('/bookings', data),
+  updateBooking: (id: string, data: BookingUpdate) =>
+    apiClient.patch<UpdateBookingResult>(`/bookings/${id}`, data),
   cancelBooking: (id: string) =>
     apiClient.post<CancelBookingResult>(`/bookings/${id}/cancel`),
 

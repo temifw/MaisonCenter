@@ -36,3 +36,14 @@ test("cancellation HTML escapes guest-supplied text", () => {
   assert.ok(!html.includes("<script>"));
   assert.ok(html.includes("Ada &lt;script&gt;"));
 });
+
+const { buildSubject, buildText, buildHtml } = require("./emailTemplate");
+
+test("update email uses 'updated' wording, confirmation does not", () => {
+  const base = { ...data(), status: "confirmed", totalPrice: 240, currency: "$", specialRequests: "" };
+  assert.match(buildSubject({ ...base, kind: "updated" }), /^Booking updated/);
+  assert.match(buildSubject(base), /^Booking confirmed/);
+  assert.match(buildText({ ...base, kind: "updated" }), /has been updated/);
+  assert.match(buildHtml({ ...base, kind: "updated" }), /Reservation Updated/);
+  assert.doesNotMatch(buildHtml(base), /Reservation Updated/);
+});

@@ -184,6 +184,35 @@ async function sendBookingEmail(db, booking, guestName, guestEmail) {
 }
 
 /**
+ * Tell the guest their booking was changed: the confirmation layout
+ * with "updated" wording and the new details. Same best-effort rules.
+ * `booking` needs booking_code, status, dates, guests_count, total_price
+ * and special_requests; `room` is { room_number, room_types: { name } }.
+ */
+async function sendBookingUpdateEmail(booking, room, guestName, guestEmail) {
+  if (!guestEmail) return { skipped: "no-recipient" };
+
+  const t = getTransporter();
+  if (!t) return { skipped: "not-configured" };
+
+  const d = { ...buildEmailData(booking, room, guestName, guestEmail), kind: "updated" };
+
+  const info = await t.sendMail({
+    from: `"${FROM_NAME}" <${FROM_EMAIL}>`,
+    to: guestEmail,
+    ...(BCC_EMAIL ? { bcc: BCC_EMAIL } : {}),
+    replyTo: REPLY_TO,
+    subject: buildSubject(d),
+    text: buildText(d),
+    html: buildHtml(d),
+    headers: { "X-Entity-Ref-ID": d.bookingCode },
+  });
+
+  console.log(`[email] Update ${d.bookingCode} -> ${guestEmail} (${info.messageId})`);
+  return info;
+}
+
+/**
  * Tell the guest their booking was cancelled. Same best-effort rules as
  * sendBookingEmail. `booking` is a bookings row joined with
  * rooms(room_number, room_types(name)), so no extra lookup is needed.
@@ -214,6 +243,7 @@ async function sendCancellationEmail(booking, guestName, guestEmail) {
 module.exports = {
   sendBookingEmail,
   sendCancellationEmail,
+  sendBookingUpdateEmail,
   verifyTransport,
   buildEmailData,
   isConfigured,

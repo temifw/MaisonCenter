@@ -77,8 +77,12 @@ function row(label, value, opts = {}) {
 //     email,siteUrl} }
 // =====================================================================
 
+// d.kind === "updated" turns the confirmation into a "your booking was
+// changed" notice with the same layout and the new details.
+const isUpdate = (d) => d.kind === "updated";
+
 function buildSubject(d) {
-  return `Booking confirmed — ${d.hotel.name} — ${d.bookingCode}`;
+  return `${isUpdate(d) ? "Booking updated" : "Booking confirmed"} — ${d.hotel.name} — ${d.bookingCode}`;
 }
 
 function buildText(d) {
@@ -88,8 +92,12 @@ function buildText(d) {
     ``,
     `Hi ${d.guestName},`,
     ``,
-    `Your reservation is confirmed. Please keep the booking code below —`,
-    `you'll need it (with this email address) to view or manage your stay.`,
+    isUpdate(d)
+      ? `Your reservation has been updated. The new details are below.`
+      : `Your reservation is confirmed. Please keep the booking code below —`,
+    isUpdate(d)
+      ? `Your booking code is unchanged.`
+      : `you'll need it (with this email address) to view or manage your stay.`,
     ``,
     `BOOKING CODE: ${d.bookingCode}`,
     ``,
@@ -110,7 +118,7 @@ function buildText(d) {
 
   lines.push(
     ``,
-    `Manage your booking: ${d.hotel.siteUrl}/my-booking`,
+    `Change, cancel or view your booking: ${d.hotel.siteUrl}/my-booking`,
     `(enter ${d.bookingCode} and ${d.guestEmail})`,
     ``,
     `Questions? Reply to this email${d.hotel.phone ? ` or call ${d.hotel.phone}` : ""}.`,
@@ -139,7 +147,7 @@ function buildHtml(d) {
 <body style="margin:0;padding:0;background:${WASH};">
   <!-- Preview text: what inboxes show next to the subject line. -->
   <div style="display:none;max-height:0;overflow:hidden;opacity:0;">
-    Your stay is confirmed. Booking code ${esc(d.bookingCode)} — ${esc(formatDate(d.checkIn))} to ${esc(formatDate(d.checkOut))}.
+    ${isUpdate(d) ? "Your booking has been updated." : "Your stay is confirmed."} Booking code ${esc(d.bookingCode)} — ${esc(formatDate(d.checkIn))} to ${esc(formatDate(d.checkOut))}.
   </div>
 
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${WASH};padding:32px 12px;">
@@ -154,7 +162,7 @@ function buildHtml(d) {
               ${esc(d.hotel.name)}
             </div>
             <div style="color:${BRAND};font-family:Arial,Helvetica,sans-serif;font-size:11px;letter-spacing:3px;text-transform:uppercase;margin-top:8px;">
-              Reservation Confirmed
+              ${isUpdate(d) ? "Reservation Updated" : "Reservation Confirmed"}
             </div>
           </td>
         </tr>
@@ -166,8 +174,11 @@ function buildHtml(d) {
               Hi ${esc(d.guestName)},
             </p>
             <p style="margin:0;color:${MUTED};font-size:15px;line-height:1.6;">
-              Thank you for choosing ${esc(d.hotel.name)}. Your reservation is confirmed
-              and the details are below. We look forward to welcoming you.
+              ${isUpdate(d)
+                ? `Your reservation at ${esc(d.hotel.name)} has been updated. The new details
+              are below. If you didn't ask for this change, please contact us.`
+                : `Thank you for choosing ${esc(d.hotel.name)}. Your reservation is confirmed
+              and the details are below. We look forward to welcoming you.`}
             </p>
           </td>
         </tr>
@@ -265,7 +276,8 @@ ${
               <strong style="color:${INK};">Good to know</strong><br>
               &middot; Check-in is from 3:00 PM; check-out is by 11:00 AM.<br>
               &middot; Please bring photo ID matching the name on this booking.<br>
-              &middot; Need to change or cancel? Reply to this email${d.hotel.phone ? ` or call ${esc(d.hotel.phone)}` : ""}.
+              &middot; Need to change or cancel? Use Manage Your Booking above until the day before
+              arrival, or reply to this email${d.hotel.phone ? ` or call ${esc(d.hotel.phone)}` : ""}.
             </div>
           </td>
         </tr>
@@ -279,7 +291,7 @@ ${
               ${d.hotel.phone ? `${esc(d.hotel.phone)} &middot; ` : ""}<a href="mailto:${esc(d.hotel.email)}" style="color:${BRAND};">${esc(d.hotel.email)}</a>
             </div>
             <div style="color:#a8a29e;font-size:11px;margin-top:14px;line-height:1.5;">
-              This is an automated confirmation for booking ${esc(d.bookingCode)}.<br>
+              This is an automated ${isUpdate(d) ? "update" : "confirmation"} for booking ${esc(d.bookingCode)}.<br>
               If you did not make this reservation, please contact us immediately.
             </div>
           </td>

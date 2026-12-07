@@ -52,6 +52,7 @@ Business logic that must be atomic lives in Postgres, not the API:
 | --- | --- | --- |
 | Booking creation | `create_booking` RPC | Room selection and insert must be one transaction, or two guests get the same room. Uses `FOR UPDATE ... SKIP LOCKED` plus an exclusion constraint. |
 | Booking lookup | `get_booking_by_code` RPC | `SECURITY DEFINER` so it can read past RLS, but returns only safe fields, and only when code **and** email match. |
+| Booking changes | `guest_update_booking`, `guest_cancel_booking`, `staff_update_booking` RPCs | Changing dates or room type re-picks a room under the same locks as creation (keeps the current room if it still fits), so an edit can't double-book. Guest rules are enforced here, not just in the API. |
 | Access control | Row-level security | Staff see everything, customers see their own. The API forwards the user's JWT so `auth.uid()` resolves correctly. |
 
 `server/middleware/auth.js` gives every request a `req.db` Supabase
@@ -81,9 +82,11 @@ All under `/api`. `GET /api/health` returns `{"ok":true}`.
 | `GET /rooms`, `GET /rooms/types`, `GET /rooms/availability` | public |
 | `POST /rooms`, `PUT /rooms/:id`, `DELETE /rooms/:id` | staff |
 | `POST /bookings` | public for online bookings (name, valid email, future dates, guests ≤ room capacity); `source: "walk_in"` / `roomId` are staff-only, and staff may omit email or back-date. Sends the confirmation email and returns `email_sent`. |
-| `POST /bookings/lookup` | public — code + email |
+| `POST /bookings/lookup` | public — code + email. Also returns `can_manage`, `capacity`, `nightly_rate`. |
+| `PATCH /bookings/manage`, `POST /bookings/manage/cancel` | public — code + email. Guests change dates, guest count, phone and requests, or cancel, for `pending` / `confirmed` bookings until the day before check-in. Emails the guest. |
 | `GET /bookings` | signed in (RLS decides what you can see) |
 | `GET /bookings/:id` | staff |
+| `PATCH /bookings/:id` | staff — dates, room type, specific room, guest count, requests, guest name/email/phone, for pending, confirmed or checked-in bookings. Emails the guest unless `notifyGuest: false`. |
 | `POST /bookings/:id/cancel` | signed in (the RPC allows staff, or the booking's owner). Only `pending` / `confirmed` bookings; anything else is a 409. Emails the guest a cancellation notice and returns `{ booking, email_sent }`. |
 | `GET /bookings/calendar` | staff |
 | `GET /guests`, `GET /guests/:id/bookings` | staff |
@@ -129,7 +132,8 @@ Apply `supabase/migrations/*.sql` in numerical order in the Supabase SQL
 editor. They're ordered deliberately — `003` adds the concurrency
 constraints that `004`'s booking function relies on. `006_seed.sql` is
 optional demo data; `007_booking_code.sql` adds booking codes and the
-`get_booking_by_code` lookup.
+`get_booking_by_code` lookup; `008_booking_changes.sql` adds booking
+changes and guest cancellation.
 
 To use the admin dashboard you need a staff user — see "Make yourself a
 staff user" in [docs/BACKEND_GUIDE.md](docs/BACKEND_GUIDE.md).
@@ -172,9 +176,11 @@ Setup walkthrough: [docs/EMAIL_SETUP.md](docs/EMAIL_SETUP.md).
   before launch.
 - The admin dashboard is reachable by anyone at `/admin` (sign-in still
   required). Consider Vercel Password Protection or Supabase MFA.
-- Staff cancel bookings from the Booking Detail page, which emails the
-  guest. Guests (who have no account) can't cancel themselves; the
-  emails tell them to reply or call instead.
+- Staff edit and cancel bookings from the Booking Detail page; guests
+  change or cancel theirs on `/my-booking` until the day before check-in
+  ("today" is UTC, the database's clock). Both email the guest. Guest
+  name, email and phone live on the shared guest record, so a staff edit
+  to them applies to all of that guest's bookings.
 - `POST /api/auth/register` is left over from customer accounts; nothing
   in the front ends uses it now.
 - Unit tests cover input validation and the cancellation email template; `npm run smoke` covers the

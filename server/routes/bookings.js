@@ -11,6 +11,7 @@ const { requireAuth, requireStaff } = require("../middleware/auth");
 const {
   sendBookingEmail,
   sendCancellationEmail,
+  sendBookingUpdateEmail,
   isConfigured: emailEnabled,
 } = require("../lib/email");
 const { EMAIL_RE, validateDates } = require("../lib/validate");
@@ -44,6 +45,54 @@ function sendRpcError(res, error) {
     return res.status(409).json({ error: msg });
   }
   return res.status(400).json({ error: msg });
+}
+
+// One booking with what the staff Booking Detail page shows.
+const BOOKING_DETAIL =
+  "*, rooms(room_number, room_type_id, room_types(name)), guests(full_name, email, phone)";
+
+// Errors from the change/cancel RPCs (008) carry SQLSTATE codes:
+// 42501 not allowed, P0002 not found, 23P01 / P0001 room conflicts.
+function sendChangeError(res, error) {
+  if (error.code === "42501") return res.status(403).json({ error: error.message });
+  if (error.code === "P0002") return res.status(404).json({ error: error.message });
+  if (error.code === "23P01" || error.code === "P0001") {
+    return res.status(409).json({ error: error.message });
+  }
+  return sendRpcError(res, error);
+}
+
+// Send an email without ever failing the request: logged on error, and
+// awaited (with a cap) only on serverless, as explained in POST /.
+async function deliverEmail(promise, ref, kind) {
+  const send = promise.catch((e) =>
+    console.warn(`[bookings] ${kind} email failed for ${ref}:`, e?.message || e)
+  );
+  if (isServerless) await withTimeout(send, EMAIL_TIMEOUT_MS, ref, kind);
+}
+
+// The guest-facing booking (get_booking_by_code shape) as the email
+// module expects it: a booking row plus a room with its type.
+function emailPartsFromGuestView(v) {
+  return {
+    booking: v,
+    room: { room_number: v.room_number, room_types: { name: v.room_type } },
+  };
+}
+
+// Dates and guest count shared by both change endpoints.
+function validateChange(b, { allowPast }) {
+  const dateError = validateDates(b.checkIn, b.checkOut, { allowPast });
+  if (dateError) return dateError;
+  const count = Number(b.guestsCount);
+  if (!Number.isInteger(count) || count < 1) return "Number of guests must be at least 1.";
+  if (b.specialRequests != null && typeof b.specialRequests !== "string") {
+    return "Special requests must be text.";
+  }
+  if (typeof b.specialRequests === "string" && b.specialRequests.length > 1000) {
+    return "Special requests can be at most 1000 characters.";
+  }
+  return null;
 }
 
 // ----- input validation ----------------------------------------------
@@ -172,6 +221,72 @@ router.post("/lookup", async (req, res, next) => {
   }
 });
 
+// ----- Guest self-service (code + email, no account) -----------------
+// Both answer "not found" when code and email don't match, exactly like
+// /lookup, so they can't be used to discover which codes exist.
+
+// PATCH /api/bookings/manage  -> guest changes their own booking
+// Body: { code, email, checkIn, checkOut, guestsCount, specialRequests?, guestPhone? }
+router.patch("/manage", async (req, res, next) => {
+  try {
+    const b = req.body || {};
+    if (!b.code || !b.email) {
+      return res.status(400).json({ error: "Booking code and email are required." });
+    }
+    const invalid = validateChange(b, { allowPast: false });
+    if (invalid) return res.status(400).json({ error: invalid });
+
+    const { data, error } = await req.db.rpc("guest_update_booking", {
+      p_code: b.code,
+      p_email: b.email,
+      p_check_in: b.checkIn,
+      p_check_out: b.checkOut,
+      p_guests_count: Number(b.guestsCount),
+      p_special_requests: b.specialRequests ?? null,
+      p_guest_phone: typeof b.guestPhone === "string" ? b.guestPhone : null,
+    });
+    if (error) return sendChangeError(res, error);
+    if (!data) return res.status(404).json({ error: "No booking found for that code and email." });
+
+    const { booking, room } = emailPartsFromGuestView(data);
+    await deliverEmail(
+      sendBookingUpdateEmail(booking, room, data.guest_name, String(b.email).trim()),
+      data.booking_code,
+      "Update"
+    );
+    res.json({ ...data, email_sent: emailEnabled });
+  } catch (e) {
+    next(e);
+  }
+});
+
+// POST /api/bookings/manage/cancel  -> guest cancels their own booking
+// Body: { code, email }
+router.post("/manage/cancel", async (req, res, next) => {
+  try {
+    const { code, email } = req.body || {};
+    if (!code || !email) {
+      return res.status(400).json({ error: "Booking code and email are required." });
+    }
+    const { data, error } = await req.db.rpc("guest_cancel_booking", {
+      p_code: code,
+      p_email: email,
+    });
+    if (error) return sendChangeError(res, error);
+    if (!data) return res.status(404).json({ error: "No booking found for that code and email." });
+
+    const { booking, room } = emailPartsFromGuestView(data);
+    await deliverEmail(
+      sendCancellationEmail({ ...booking, rooms: room }, data.guest_name, String(email).trim()),
+      data.booking_code,
+      "Cancellation"
+    );
+    res.json({ ...data, email_sent: emailEnabled });
+  } catch (e) {
+    next(e);
+  }
+});
+
 // GET /api/bookings/calendar?from=&to=  (staff)
 // Active bookings overlapping the window, for the admin calendar.
 // Declared BEFORE "/" semantics don't clash, but kept explicit.
@@ -205,7 +320,7 @@ router.get("/", requireAuth, async (req, res, next) => {
     const { data, error } = await req.db
       .from("bookings")
       .select(
-        "*, rooms(room_number, room_types(name)), guests(full_name, email, phone)"
+        BOOKING_DETAIL
       )
       .order("check_in", { ascending: false });
     if (error) throw error;
@@ -220,12 +335,65 @@ router.get("/:id", requireStaff, async (req, res, next) => {
   try {
     const { data, error } = await req.db
       .from("bookings")
-      .select("*, rooms(room_number, room_types(name)), guests(full_name, email, phone)")
+      .select(BOOKING_DETAIL)
       .eq("id", req.params.id)
       .maybeSingle();
     if (error) throw error;
     if (!data) return res.status(404).json({ error: "Booking not found." });
     res.json(data);
+  } catch (e) {
+    next(e);
+  }
+});
+
+// PATCH /api/bookings/:id  -> staff change a booking
+// Body: { checkIn, checkOut, guestsCount, specialRequests?, roomTypeId?,
+//         roomId?, guestName?, guestEmail?, guestPhone?, notifyGuest? }
+// Omitted guest fields stay as they are; "" clears email / phone.
+// notifyGuest (default true) emails the guest the new details.
+router.patch("/:id", requireStaff, async (req, res, next) => {
+  try {
+    const b = req.body || {};
+    const invalid = validateChange(b, { allowPast: true });
+    if (invalid) return res.status(400).json({ error: invalid });
+    if (b.guestName !== undefined && !String(b.guestName).trim()) {
+      return res.status(400).json({ error: "Guest name can't be empty." });
+    }
+    if (b.guestEmail && !EMAIL_RE.test(String(b.guestEmail).trim())) {
+      return res.status(400).json({ error: "Please enter a valid email address." });
+    }
+
+    const { error } = await req.db.rpc("staff_update_booking", {
+      p_booking_id: req.params.id,
+      p_check_in: b.checkIn,
+      p_check_out: b.checkOut,
+      p_guests_count: Number(b.guestsCount),
+      p_special_requests: b.specialRequests ?? null,
+      p_room_type_id: b.roomTypeId || null,
+      p_room_id: b.roomId || null,
+      p_guest_name: b.guestName ?? null,
+      p_guest_email: b.guestEmail ?? null,
+      p_guest_phone: b.guestPhone ?? null,
+    });
+    if (error) return sendChangeError(res, error);
+
+    const { data: booking, error: readError } = await req.db
+      .from("bookings")
+      .select(BOOKING_DETAIL)
+      .eq("id", req.params.id)
+      .single();
+    if (readError) throw readError;
+
+    const guestEmail = booking.guests?.email || null;
+    const notify = b.notifyGuest !== false && Boolean(guestEmail);
+    if (notify) {
+      await deliverEmail(
+        sendBookingUpdateEmail(booking, booking.rooms, booking.guests?.full_name, guestEmail),
+        booking.booking_code || booking.id,
+        "Update"
+      );
+    }
+    res.json({ booking, email_sent: notify && emailEnabled });
   } catch (e) {
     next(e);
   }
@@ -241,10 +409,9 @@ const CANCELLABLE = ["pending", "confirmed"];
 // updated booking and whether an email was dispatched.
 router.post("/:id/cancel", requireAuth, async (req, res, next) => {
   try {
-    const select = "*, rooms(room_number, room_types(name)), guests(full_name, email, phone)";
     const { data: booking, error: readError } = await req.db
       .from("bookings")
-      .select(select)
+      .select(BOOKING_DETAIL)
       .eq("id", req.params.id)
       .maybeSingle();
     if (readError) throw readError;
@@ -271,11 +438,11 @@ router.post("/:id/cancel", requireAuth, async (req, res, next) => {
     const cancelled = { ...booking, status: "cancelled", updated_at: new Date().toISOString() };
     const guestEmail = booking.guests?.email || null;
     if (guestEmail) {
-      const ref = booking.booking_code || booking.id;
-      const send = sendCancellationEmail(cancelled, booking.guests?.full_name, guestEmail).catch((e) =>
-        console.warn(`[bookings] Cancellation email failed for ${ref}:`, e?.message || e)
+      await deliverEmail(
+        sendCancellationEmail(cancelled, booking.guests?.full_name, guestEmail),
+        booking.booking_code || booking.id,
+        "Cancellation"
       );
-      if (isServerless) await withTimeout(send, EMAIL_TIMEOUT_MS, ref, "Cancellation");
     }
 
     res.json({ ok: true, booking: cancelled, email_sent: Boolean(guestEmail && emailEnabled) });

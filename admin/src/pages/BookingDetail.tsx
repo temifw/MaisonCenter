@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import AdminLayout from '../components/AdminLayout';
+import BookingEditForm from '../components/BookingEditForm';
 import { hotelService, type Booking } from '../services/hotelService';
 import { apiErrorMessage } from '../services/http';
 import './BookingDetail.css';
@@ -29,8 +30,10 @@ const formatLabel = (value?: string) => value
   ? value.replace(/_/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase())
   : '—';
 
-// Matches the API: only stays that haven't started can be cancelled.
+// Match the API: stays that haven't started can be cancelled; staff can
+// also edit a stay in progress (e.g. to extend it).
 const CANCELLABLE = ['pending', 'confirmed'];
+const EDITABLE = ['pending', 'confirmed', 'checked_in'];
 
 const BookingDetail = () => {
   const bookingId = new URLSearchParams(window.location.search).get('id');
@@ -41,6 +44,7 @@ const BookingDetail = () => {
   const [cancelling, setCancelling] = useState(false);
   const [cancelError, setCancelError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
 
   useEffect(() => {
     let isCurrent = true;
@@ -73,6 +77,7 @@ const BookingDetail = () => {
     ? Math.max(0, Math.round((new Date(`${booking.check_out}T00:00:00`).getTime() - new Date(`${booking.check_in}T00:00:00`).getTime()) / 86_400_000))
     : 0;
   const canCancel = Boolean(booking && CANCELLABLE.includes(booking.status));
+  const canEdit = Boolean(booking && EDITABLE.includes(booking.status));
 
   const handleCancel = async () => {
     if (!booking) return;
@@ -145,6 +150,24 @@ const BookingDetail = () => {
         {!loading && booking && (
           <div className="booking-detail-grid">
             <div className="booking-detail-main">
+              {editing ? (
+                <BookingEditForm
+                  booking={booking}
+                  onCancel={() => setEditing(false)}
+                  onSaved={({ booking: updated, email_sent }) => {
+                    setBooking(updated);
+                    setEditing(false);
+                    const email = updated.guests?.email;
+                    setNotice(
+                      email_sent && email
+                        ? `Booking updated. The new details are on their way to ${email}.`
+                        : 'Booking updated. The guest was not emailed.',
+                    );
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                />
+              ) : (
+              <>
               <section className="booking-detail-card">
                 <div className="booking-detail-card-heading">
                   <span className="material-symbols-outlined" aria-hidden="true">king_bed</span>
@@ -213,6 +236,8 @@ const BookingDetail = () => {
                   {booking.special_requests?.trim() || 'No special requests were added.'}
                 </p>
               </section>
+              </>
+              )}
             </div>
 
             <aside className="booking-detail-aside">
@@ -242,7 +267,18 @@ const BookingDetail = () => {
                 </dl>
               </section>
 
-              {canCancel && !confirmingCancel && (
+              {canEdit && !editing && !confirmingCancel && (
+                <button
+                  type="button"
+                  className="booking-detail-edit-action"
+                  onClick={() => { setEditing(true); setNotice(null); }}
+                >
+                  <span className="material-symbols-outlined" aria-hidden="true">edit</span>
+                  Edit booking
+                </button>
+              )}
+
+              {canCancel && !editing && !confirmingCancel && (
                 <button
                   type="button"
                   className="booking-detail-cancel-action"
