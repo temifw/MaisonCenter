@@ -251,6 +251,111 @@
   font-size: 18px;
 }
 
+.booking-detail-cancel-action {
+  display: flex;
+  width: 100%;
+  min-height: 43px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid #efd9d9;
+  border-radius: 8px;
+  color: #9a4c4c;
+  background: #fff;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 140ms ease, transform 140ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.booking-detail-cancel-action .material-symbols-outlined {
+  font-size: 18px;
+}
+
+.booking-detail-confirm {
+  border-color: #efd9d9;
+  background: #fffafa;
+}
+
+.booking-detail-confirm h2 {
+  margin-bottom: 8px;
+  color: #7e3b3b;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.booking-detail-confirm p {
+  margin-bottom: 14px;
+  color: #6f5a5a;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.booking-detail-confirm .booking-detail-confirm-error {
+  padding: 8px 10px;
+  border-radius: 6px;
+  color: #8a3434;
+  background: #fbefef;
+  font-weight: 650;
+}
+
+.booking-detail-confirm-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.booking-detail-confirm-actions button {
+  flex: 1;
+  min-height: 38px;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 140ms ease, transform 140ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.booking-detail-confirm-actions button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.booking-detail-confirm-keep {
+  border: 1px solid #dfe7ed;
+  color: #526a7e;
+  background: #fff;
+}
+
+.booking-detail-confirm-cancel {
+  border: 1px solid #a94f4f;
+  color: #fff;
+  background: #a94f4f;
+}
+
+.booking-detail-notice {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border: 1px solid #d5e8db;
+  border-radius: 8px;
+  color: #356d4b;
+  background: #edf6f0;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.booking-detail-notice .material-symbols-outlined {
+  font-size: 18px;
+}
+
+.booking-detail-page button:focus-visible {
+  outline: 3px solid rgb(59 130 172 / 35%);
+  outline-offset: 3px;
+}
+
 .booking-detail-state {
   display: flex;
   min-height: 180px;
@@ -294,6 +399,8 @@
 }
 
 .booking-detail-back:active,
+.booking-detail-cancel-action:active,
+.booking-detail-confirm-actions button:not(:disabled):active,
 .booking-detail-calendar-action:active {
   transform: scale(0.97);
 }
@@ -305,6 +412,15 @@
 
   .booking-detail-calendar-action:hover {
     background: #f5f8fa;
+  }
+
+  .booking-detail-cancel-action:hover,
+  .booking-detail-confirm-keep:not(:disabled):hover {
+    background: #fbf3f3;
+  }
+
+  .booking-detail-confirm-cancel:not(:disabled):hover {
+    background: #964343;
   }
 }
 
@@ -336,6 +452,8 @@
   }
 
   .booking-detail-back:active,
+  .booking-detail-cancel-action:active,
+  .booking-detail-confirm-actions button:active,
   .booking-detail-calendar-action:active {
     transform: none;
   }

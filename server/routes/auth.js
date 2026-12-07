@@ -51,7 +51,18 @@ router.post("/login", async (req, res, next) => {
       email,
       password,
     });
-    if (error) return res.status(401).json({ error: error.message });
+    if (error) {
+      // Status 0 or 5xx means Supabase itself couldn't be reached (paused
+      // project, outage, network). Its message is then often just "{}",
+      // so say what actually happened instead of implying a bad password.
+      if (!error.status || error.status >= 500) {
+        console.error("[auth] Supabase unreachable during login:", error.name, error.status, error.message);
+        return res.status(503).json({
+          error: "Can't reach the database right now. Check that the Supabase project is running, then try again.",
+        });
+      }
+      return res.status(401).json({ error: error.message });
+    }
 
     const staff = await lookupStaff(data.user.id, data.session.access_token);
     res.json({

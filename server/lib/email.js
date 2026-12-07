@@ -14,7 +14,14 @@
 // =====================================================================
 
 const nodemailer = require("nodemailer");
-const { buildHtml, buildText, buildSubject } = require("./emailTemplate");
+const {
+  buildHtml,
+  buildText,
+  buildSubject,
+  buildCancellationHtml,
+  buildCancellationText,
+  buildCancellationSubject,
+} = require("./emailTemplate");
 
 // ----- configuration -------------------------------------------------
 
@@ -176,8 +183,37 @@ async function sendBookingEmail(db, booking, guestName, guestEmail) {
   return info;
 }
 
+/**
+ * Tell the guest their booking was cancelled. Same best-effort rules as
+ * sendBookingEmail. `booking` is a bookings row joined with
+ * rooms(room_number, room_types(name)), so no extra lookup is needed.
+ */
+async function sendCancellationEmail(booking, guestName, guestEmail) {
+  if (!guestEmail) return { skipped: "no-recipient" };
+
+  const t = getTransporter();
+  if (!t) return { skipped: "not-configured" };
+
+  const d = buildEmailData(booking, booking.rooms, guestName, guestEmail);
+
+  const info = await t.sendMail({
+    from: `"${FROM_NAME}" <${FROM_EMAIL}>`,
+    to: guestEmail,
+    ...(BCC_EMAIL ? { bcc: BCC_EMAIL } : {}),
+    replyTo: REPLY_TO,
+    subject: buildCancellationSubject(d),
+    text: buildCancellationText(d),
+    html: buildCancellationHtml(d),
+    headers: { "X-Entity-Ref-ID": d.bookingCode },
+  });
+
+  console.log(`[email] Cancellation ${d.bookingCode} -> ${guestEmail} (${info.messageId})`);
+  return info;
+}
+
 module.exports = {
   sendBookingEmail,
+  sendCancellationEmail,
   verifyTransport,
   buildEmailData,
   isConfigured,

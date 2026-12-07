@@ -22,6 +22,13 @@ export interface Room {
   room_types?: RoomType;
 }
 
+export interface CancelBookingResult {
+  ok: boolean;
+  booking: Booking;
+  /** True when a cancellation email was dispatched to the guest. */
+  email_sent: boolean;
+}
+
 export interface Booking {
   id: string;
   booking_code?: string;
@@ -95,7 +102,8 @@ export const hotelService = {
   getCalendar: (from: string, to: string) =>
     apiClient.get<Booking[]>('/bookings/calendar', { params: { from, to } }),
   createBooking: (data: NewBookingPayload) => apiClient.post<Booking>('/bookings', data),
-  cancelBooking: (id: string) => apiClient.post(`/bookings/${id}/cancel`),
+  cancelBooking: (id: string) =>
+    apiClient.post<CancelBookingResult>(`/bookings/${id}/cancel`),
 
   // Guests
   getGuests: (search = '') => apiClient.get<Guest[]>('/guests', { params: { search } }),

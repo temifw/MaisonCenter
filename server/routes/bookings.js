@@ -8,7 +8,11 @@
 const express = require("express");
 const router = express.Router();
 const { requireAuth, requireStaff } = require("../middleware/auth");
-const { sendBookingEmail, isConfigured: emailEnabled } = require("../lib/email");
+const {
+  sendBookingEmail,
+  sendCancellationEmail,
+  isConfigured: emailEnabled,
+} = require("../lib/email");
 const { EMAIL_RE, validateDates } = require("../lib/validate");
 
 // On serverless the function may be frozen the moment we respond, so a
@@ -19,13 +23,13 @@ const EMAIL_TIMEOUT_MS = Number(process.env.EMAIL_TIMEOUT_MS || 8000);
 // Wait for `promise`, but give up after `ms` so a hanging mail server
 // can't hold the booking response open. The send may still complete;
 // we simply stop waiting for it.
-function withTimeout(promise, ms, ref) {
+function withTimeout(promise, ms, ref, kind = "Confirmation") {
   let timer;
   return Promise.race([
     promise,
     new Promise((resolve) => {
       timer = setTimeout(() => {
-        console.warn(`[bookings] Confirmation email for ${ref} exceeded ${ms}ms — not waiting.`);
+        console.warn(`[bookings] ${kind} email for ${ref} exceeded ${ms}ms — not waiting.`);
         resolve();
       }, ms);
     }),
@@ -227,14 +231,54 @@ router.get("/:id", requireStaff, async (req, res, next) => {
   }
 });
 
+// Only bookings that haven't started can be cancelled. A checked-in
+// guest is checked out, not cancelled; finished stays are history.
+const CANCELLABLE = ["pending", "confirmed"];
+
 // POST /api/bookings/:id/cancel  -> cancel (owner or staff; enforced in RPC)
+// Frees the room, then emails the guest a cancellation notice
+// (best-effort, same rules as the confirmation email). Responds with the
+// updated booking and whether an email was dispatched.
 router.post("/:id/cancel", requireAuth, async (req, res, next) => {
   try {
+    const select = "*, rooms(room_number, room_types(name)), guests(full_name, email, phone)";
+    const { data: booking, error: readError } = await req.db
+      .from("bookings")
+      .select(select)
+      .eq("id", req.params.id)
+      .maybeSingle();
+    if (readError) throw readError;
+    // RLS hides other people's bookings, so "not found" also covers
+    // "not yours" without revealing which it is.
+    if (!booking) return res.status(404).json({ error: "Booking not found." });
+    if (!CANCELLABLE.includes(booking.status)) {
+      const label = String(booking.status).replace(/_/g, " ");
+      return res.status(409).json({
+        error: booking.status === "cancelled"
+          ? "This booking is already cancelled."
+          : `This booking is ${label}, so it can't be cancelled.`,
+      });
+    }
+
     const { error } = await req.db.rpc("cancel_booking", {
       p_booking_id: req.params.id,
     });
-    if (error) return sendRpcError(res, error);
-    res.json({ ok: true });
+    if (error) {
+      if (error.code === "42501") return res.status(403).json({ error: error.message });
+      return sendRpcError(res, error);
+    }
+
+    const cancelled = { ...booking, status: "cancelled", updated_at: new Date().toISOString() };
+    const guestEmail = booking.guests?.email || null;
+    if (guestEmail) {
+      const ref = booking.booking_code || booking.id;
+      const send = sendCancellationEmail(cancelled, booking.guests?.full_name, guestEmail).catch((e) =>
+        console.warn(`[bookings] Cancellation email failed for ${ref}:`, e?.message || e)
+      );
+      if (isServerless) await withTimeout(send, EMAIL_TIMEOUT_MS, ref, "Cancellation");
+    }
+
+    res.json({ ok: true, booking: cancelled, email_sent: Boolean(guestEmail && emailEnabled) });
   } catch (e) {
     next(e);
   }

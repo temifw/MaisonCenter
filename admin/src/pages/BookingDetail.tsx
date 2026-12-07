@@ -29,11 +29,18 @@ const formatLabel = (value?: string) => value
   ? value.replace(/_/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase())
   : '—';
 
+// Matches the API: only stays that haven't started can be cancelled.
+const CANCELLABLE = ['pending', 'confirmed'];
+
 const BookingDetail = () => {
   const bookingId = new URLSearchParams(window.location.search).get('id');
   const [booking, setBooking] = useState<Booking | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [confirmingCancel, setConfirmingCancel] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
+  const [cancelError, setCancelError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     let isCurrent = true;
@@ -65,6 +72,31 @@ const BookingDetail = () => {
   const nights = booking
     ? Math.max(0, Math.round((new Date(`${booking.check_out}T00:00:00`).getTime() - new Date(`${booking.check_in}T00:00:00`).getTime()) / 86_400_000))
     : 0;
+  const canCancel = Boolean(booking && CANCELLABLE.includes(booking.status));
+
+  const handleCancel = async () => {
+    if (!booking) return;
+    setCancelling(true);
+    setCancelError(null);
+    try {
+      const { data } = await hotelService.cancelBooking(booking.id);
+      setBooking((current) => (current ? { ...current, ...data.booking } : data.booking));
+      setConfirmingCancel(false);
+      const email = booking.guests?.email;
+      setNotice(
+        data.email_sent && email
+          ? `Booking cancelled. A cancellation email is on its way to ${email}.`
+          : email
+            ? 'Booking cancelled. Email is not set up, so the guest was not notified. Contact them directly.'
+            : 'Booking cancelled. This booking has no email address, so the guest was not notified.',
+      );
+    } catch (requestError) {
+      setCancelError(apiErrorMessage(requestError, 'The booking could not be cancelled. Please try again.'));
+    } finally {
+      setCancelling(false);
+    }
+  };
+
   const statusClass = booking?.status.toLowerCase().replace(/[^a-z0-9_-]/g, '') || 'unknown';
 
   return (
@@ -87,6 +119,13 @@ const BookingDetail = () => {
             </span>
           )}
         </section>
+
+        {notice && (
+          <div className="booking-detail-notice" role="status" aria-live="polite">
+            <span className="material-symbols-outlined" aria-hidden="true">check_circle</span>
+            {notice}
+          </div>
+        )}
 
         {loading && (
           <div className="booking-detail-state" role="status" aria-live="polite">
@@ -202,6 +241,57 @@ const BookingDetail = () => {
                   </div>
                 </dl>
               </section>
+
+              {canCancel && !confirmingCancel && (
+                <button
+                  type="button"
+                  className="booking-detail-cancel-action"
+                  onClick={() => { setConfirmingCancel(true); setCancelError(null); }}
+                >
+                  <span className="material-symbols-outlined" aria-hidden="true">event_busy</span>
+                  Cancel booking
+                </button>
+              )}
+
+              {canCancel && confirmingCancel && (
+                <section
+                  className="booking-detail-card booking-detail-confirm"
+                  role="alertdialog"
+                  aria-labelledby="cancel-confirm-title"
+                  aria-describedby="cancel-confirm-body"
+                >
+                  <h2 id="cancel-confirm-title">Cancel this booking?</h2>
+                  <p id="cancel-confirm-body">
+                    Room {booking.rooms?.room_number || '—'} will be released for {formatDate(booking.check_in)} to {formatDate(booking.check_out)}.
+                    {booking.guests?.email
+                      ? ` ${booking.guests?.full_name || 'The guest'} will be emailed at ${booking.guests.email}.`
+                      : ' There is no email on this booking, so the guest will not be notified.'}
+                    {' '}This can't be undone from the dashboard.
+                  </p>
+                  {cancelError && (
+                    <p className="booking-detail-confirm-error" role="alert">{cancelError}</p>
+                  )}
+                  <div className="booking-detail-confirm-actions">
+                    <button
+                      type="button"
+                      className="booking-detail-confirm-keep"
+                      onClick={() => setConfirmingCancel(false)}
+                      disabled={cancelling}
+                    >
+                      Keep booking
+                    </button>
+                    <button
+                      type="button"
+                      className="booking-detail-confirm-cancel"
+                      onClick={handleCancel}
+                      disabled={cancelling}
+                      autoFocus
+                    >
+                      {cancelling ? 'Cancelling…' : 'Yes, cancel'}
+                    </button>
+                  </div>
+                </section>
+              )}
 
               <a className="booking-detail-calendar-action" href="/admin/calendar">
                 <span className="material-symbols-outlined" aria-hidden="true">calendar_month</span>

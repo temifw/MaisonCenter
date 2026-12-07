@@ -69,7 +69,7 @@ unknown paths to the right `index.html` so deep links work.
 | App | Paths |
 | --- | --- |
 | client | `/` home, `/rooms`, `/details`, `/book`, `/my-booking`, `/about` |
-| admin | `/admin` or `/admin/sign-in`, then (behind `RequireAuth`) `/admin/dashboard`, `/admin/rooms`, `/admin/room-detail`, `/admin/new-room`, `/admin/calendar`, `/admin/new-booking`, `/admin/booking-confirmation`, `/admin/guests` |
+| admin | `/admin` or `/admin/sign-in`, then (behind `RequireAuth`) `/admin/dashboard`, `/admin/rooms`, `/admin/room-detail`, `/admin/new-room`, `/admin/calendar`, `/admin/booking-detail?id=…`, `/admin/new-booking`, `/admin/booking-confirmation`, `/admin/guests` |
 
 ### API
 
@@ -82,7 +82,9 @@ All under `/api`. `GET /api/health` returns `{"ok":true}`.
 | `POST /rooms`, `PUT /rooms/:id`, `DELETE /rooms/:id` | staff |
 | `POST /bookings` | public for online bookings (name, valid email, future dates, guests ≤ room capacity); `source: "walk_in"` / `roomId` are staff-only, and staff may omit email or back-date. Sends the confirmation email and returns `email_sent`. |
 | `POST /bookings/lookup` | public — code + email |
-| `GET /bookings`, `POST /bookings/:id/cancel` | signed in (RLS / RPC decide what you can see or cancel) |
+| `GET /bookings` | signed in (RLS decides what you can see) |
+| `GET /bookings/:id` | staff |
+| `POST /bookings/:id/cancel` | signed in (the RPC allows staff, or the booking's owner). Only `pending` / `confirmed` bookings; anything else is a 409. Emails the guest a cancellation notice and returns `{ booking, email_sent }`. |
 | `GET /bookings/calendar` | staff |
 | `GET /guests`, `GET /guests/:id/bookings` | staff |
 | `GET /reports/dashboard` | staff |
@@ -170,11 +172,10 @@ Setup walkthrough: [docs/EMAIL_SETUP.md](docs/EMAIL_SETUP.md).
   before launch.
 - The admin dashboard is reachable by anyone at `/admin` (sign-in still
   required). Consider Vercel Password Protection or Supabase MFA.
-- Cancellation isn't wired up end to end: the API has
-  `POST /api/bookings/:id/cancel` and `admin/src/services/hotelService.ts`
-  has `cancelBooking`, but no admin page calls it, guests (who have no
-  account) can't reach it, and it sends no email.
+- Staff cancel bookings from the Booking Detail page, which emails the
+  guest. Guests (who have no account) can't cancel themselves; the
+  emails tell them to reply or call instead.
 - `POST /api/auth/register` is left over from customer accounts; nothing
   in the front ends uses it now.
-- Unit tests cover input validation only; `npm run smoke` covers the
+- Unit tests cover input validation and the cancellation email template; `npm run smoke` covers the
   running system read-only. There are no UI tests.

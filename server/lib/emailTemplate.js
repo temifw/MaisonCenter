@@ -292,4 +292,136 @@ ${
 </html>`;
 }
 
-module.exports = { buildHtml, buildText, buildSubject, formatDate, nightsBetween, money };
+// =====================================================================
+// Cancellation notice — same data shape, much shorter body. Sent when
+// staff cancel a booking from the dashboard.
+// =====================================================================
+
+function buildCancellationSubject(d) {
+  return `Booking cancelled — ${d.hotel.name} — ${d.bookingCode}`;
+}
+
+function buildCancellationText(d) {
+  const lines = [
+    `${d.hotel.name.toUpperCase()}`,
+    ``,
+    `Hi ${d.guestName},`,
+    ``,
+    `Your reservation ${d.bookingCode} has been cancelled.`,
+    ``,
+    `----------------------------------------`,
+    `Room      : ${d.roomType}${d.roomNumber ? ` (Room ${d.roomNumber})` : ""}`,
+    `Check-in  : ${formatDate(d.checkIn)}`,
+    `Check-out : ${formatDate(d.checkOut)}`,
+    `Guests    : ${d.guestsCount}`,
+    `----------------------------------------`,
+    ``,
+    `If you didn't expect this, or would like to book again, reply to this`,
+    `email${d.hotel.phone ? ` or call ${d.hotel.phone}` : ""}. You can make a new reservation at`,
+    `${d.hotel.siteUrl}/book`,
+    ``,
+    d.hotel.name,
+    d.hotel.address || "",
+  ];
+  return lines.join("\n");
+}
+
+function buildCancellationHtml(d) {
+  const bookUrl = `${d.hotel.siteUrl}/book`;
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(buildCancellationSubject(d))}</title>
+</head>
+<body style="margin:0;padding:0;background:${WASH};">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;">
+    Your reservation ${esc(d.bookingCode)} has been cancelled.
+  </div>
+
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${WASH};padding:32px 12px;">
+    <tr><td align="center">
+
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border:1px solid ${LINE};">
+
+        <tr>
+          <td style="background:${INK};padding:32px 32px;text-align:center;">
+            <div style="color:#ffffff;font-family:Georgia,'Times New Roman',serif;font-size:26px;letter-spacing:2px;">
+              ${esc(d.hotel.name)}
+            </div>
+            <div style="color:${BRAND};font-family:Arial,Helvetica,sans-serif;font-size:11px;letter-spacing:3px;text-transform:uppercase;margin-top:8px;">
+              Reservation Cancelled
+            </div>
+          </td>
+        </tr>
+
+        <tr>
+          <td style="padding:32px 32px 8px;font-family:Arial,Helvetica,sans-serif;">
+            <p style="margin:0 0 12px;color:${INK};font-size:16px;line-height:1.6;">
+              Hi ${esc(d.guestName)},
+            </p>
+            <p style="margin:0;color:${MUTED};font-size:15px;line-height:1.6;">
+              Your reservation <strong style="color:${INK};font-family:'Courier New',Courier,monospace;">${esc(d.bookingCode)}</strong>
+              at ${esc(d.hotel.name)} has been cancelled. The details of the cancelled stay are below.
+            </p>
+          </td>
+        </tr>
+
+        <tr>
+          <td style="padding:24px 32px 8px;font-family:Arial,Helvetica,sans-serif;">
+            <div style="color:${INK};font-size:12px;letter-spacing:2px;text-transform:uppercase;border-bottom:2px solid ${INK};padding-bottom:8px;margin-bottom:4px;">
+              Cancelled Stay
+            </div>
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+${row("Room", `${esc(d.roomType)}${d.roomNumber ? ` &middot; Room ${esc(d.roomNumber)}` : ""}`)}
+${row("Check-in", esc(formatDate(d.checkIn)))}
+${row("Check-out", esc(formatDate(d.checkOut)))}
+${row("Guests", esc(d.guestsCount), { last: true })}
+            </table>
+          </td>
+        </tr>
+
+        <tr>
+          <td style="padding:24px 32px;font-family:Arial,Helvetica,sans-serif;">
+            <div style="border-top:1px solid ${LINE};padding-top:16px;color:${MUTED};font-size:14px;line-height:1.7;">
+              If you didn't expect this, or would like to stay with us another time,
+              reply to this email${d.hotel.phone ? ` or call ${esc(d.hotel.phone)}` : ""}.
+            </div>
+            <div style="text-align:center;margin-top:20px;">
+              <a href="${esc(bookUrl)}"
+                 style="display:inline-block;background:${INK};color:#ffffff;text-decoration:none;padding:14px 36px;font-size:12px;letter-spacing:2px;text-transform:uppercase;">
+                Book a New Stay
+              </a>
+            </div>
+          </td>
+        </tr>
+
+        <tr>
+          <td style="background:${WASH};border-top:1px solid ${LINE};padding:24px 32px;text-align:center;font-family:Arial,Helvetica,sans-serif;">
+            <div style="color:${INK};font-size:14px;margin-bottom:6px;">${esc(d.hotel.name)}</div>
+            ${d.hotel.address ? `<div style="color:${MUTED};font-size:12px;">${esc(d.hotel.address)}</div>` : ""}
+            <div style="color:${MUTED};font-size:12px;margin-top:4px;">
+              ${d.hotel.phone ? `${esc(d.hotel.phone)} &middot; ` : ""}<a href="mailto:${esc(d.hotel.email)}" style="color:${BRAND};">${esc(d.hotel.email)}</a>
+            </div>
+          </td>
+        </tr>
+
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`;
+}
+
+module.exports = {
+  buildHtml,
+  buildText,
+  buildSubject,
+  buildCancellationHtml,
+  buildCancellationText,
+  buildCancellationSubject,
+  formatDate,
+  nightsBetween,
+  money,
+};

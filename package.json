@@ -42,5 +42,10 @@
   "devDependencies": {
     "concurrently": "^9.2.5",
     "nodemon": "^3.1.14"
+  },
+  "nodemonConfig": {
+    "env": {
+      "PORT": "3000"
+    }
   }
 }
